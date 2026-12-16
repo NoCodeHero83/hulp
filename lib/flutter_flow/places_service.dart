@@ -195,37 +195,119 @@ class PlacesService {
 
   /// Solo encuadra la ciudad; no fija el punto de una dirección.
   Future<Coordenadas?> centroCiudad(String nombre) async {
-    if (claveApi.isEmpty || nombre.trim().isEmpty) return null;
+    final ciudad = nombre.trim();
+    if (claveApi.isEmpty || ciudad.isEmpty) return null;
+    return _consultarCentroCiudad(ciudad);
+  }
+
+  Future<Coordenadas?> _consultarCentroCiudad(String ciudad) async {
     try {
-      final respuesta = await http
-          .get(Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
-            'address': '$nombre, Colombia',
-            'components': 'country:CO',
-            'language': 'es',
-            'key': claveApi,
-          }))
-          .timeout(const Duration(seconds: 10));
-      if (respuesta.statusCode != 200) return null;
-      final data = jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map;
-      if (data['status'] != 'OK') return null;
-      for (final r in (data['results'] as List? ?? []).whereType<Map>()) {
-        final componentes =
-            (r['address_components'] as List? ?? []).whereType<Map>();
-        final coincide = componentes.any((c) =>
-            ((c['types'] as List?)?.any(
-                    ['locality', 'administrative_area_level_2'].contains) ??
-                false) &&
-            mismaCiudad(c['long_name'] as String?, nombre));
-        if (!coincide || r['partial_match'] == true) continue;
-        final location = (r['geometry'] as Map?)?['location'] as Map?;
-        final lat = (location?['lat'] as num?)?.toDouble();
-        final lng = (location?['lng'] as num?)?.toDouble();
-        if (lat != null && lng != null) return Coordenadas(lat, lng);
-      }
+      final inicial = await _geocodificarCentro(ciudad);
+      final departamento = inicial.departamento;
+      if (departamento == null) return inicial.centro;
+      final especifico = await _geocodificarCentro(
+        ciudad,
+        departamento: departamento,
+      );
+      return especifico.centro;
     } catch (_) {
-      // Guardar calle y ciudad no depende de la disponibilidad de Maps.
+      return null;
     }
-    return null;
+  }
+
+  Future<({Coordenadas? centro, String? departamento})> _geocodificarCentro(
+    String ciudad, {
+    String? departamento,
+  }) async {
+    const sinCentro = (centro: null, departamento: null);
+    const tipoDepartamento = 'administrative_area_level_1';
+    const tipoMunicipio = 'administrative_area_level_2';
+    const tiposCiudad = {'locality', 'postal_town', tipoMunicipio};
+    final respuesta = await http
+        .get(Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
+          'address': [
+            ciudad,
+            if (departamento != null) departamento,
+            'Colombia'
+          ].join(', '),
+          'components': 'country:CO',
+          'language': 'es',
+          'key': claveApi,
+        }))
+        .timeout(const Duration(seconds: 10));
+    if (respuesta.statusCode != 200) return sinCentro;
+    final data = jsonDecode(utf8.decode(respuesta.bodyBytes));
+    if (data is! Map || data['status'] != 'OK') return sinCentro;
+    final resultados = data['results'];
+    if (resultados is! List) return sinCentro;
+
+    final centros = <Coordenadas>{};
+    final centrosUrbanos = <Coordenadas>{};
+    final departamentos = <String>{};
+    for (final resultado in resultados.whereType<Map>()) {
+      if (resultado['partial_match'] == true) continue;
+      final tipos = resultado['types'];
+      final componentes = resultado['address_components'];
+      if (tipos is! List || componentes is! List) continue;
+      final nombres = <String, String>{};
+      for (final componente in componentes.whereType<Map>()) {
+        final tiposComponente = componente['types'];
+        final nombre = componente['long_name'] ?? componente['short_name'];
+        if (tiposComponente is! List || nombre is! String) continue;
+        for (final tipo in tiposComponente.whereType<String>()) {
+          nombres[tipo] = tipo == 'country'
+              ? (componente['short_name'] as String? ?? nombre)
+              : nombre;
+        }
+      }
+      final pais = nombres['country']?.toLowerCase();
+      if (pais != 'co' && pais != 'colombia') continue;
+      final departamentoResultado = nombres[tipoDepartamento];
+      if (departamento == null &&
+          tipos.contains(tipoDepartamento) &&
+          departamentoResultado?.trim().toLowerCase() == ciudad.toLowerCase()) {
+        // Google puede resolver el departamento homónimo en lugar de la ciudad.
+        departamentos.add(departamentoResultado!);
+        continue;
+      }
+      if (departamento != null && departamentoResultado != departamento) {
+        continue;
+      }
+      bool coincideCiudad(String tipo) {
+        final nombre = nombres[tipo];
+        return nombre != null && mismaCiudad(nombre, ciudad);
+      }
+
+      if (!tipos.any(tiposCiudad.contains) ||
+          !tiposCiudad.any(coincideCiudad)) {
+        continue;
+      }
+      final ubicacion = resultado['geometry']?['location'];
+      final lat = (ubicacion?['lat'] as num?)?.toDouble();
+      final lng = (ubicacion?['lng'] as num?)?.toDouble();
+      if (lat == null ||
+          lng == null ||
+          !lat.isFinite ||
+          !lng.isFinite ||
+          lat.abs() > 90 ||
+          lng.abs() > 180) {
+        continue;
+      }
+      final centro = Coordenadas(lat, lng);
+      centros.add(centro);
+      if (tipos.contains('locality') && coincideCiudad('locality')) {
+        centrosUrbanos.add(centro);
+      }
+    }
+    final candidatos = departamento != null && centrosUrbanos.isNotEmpty
+        ? centrosUrbanos
+        : centros;
+    return (
+      centro: candidatos.length == 1 ? candidatos.single : null,
+      departamento: candidatos.isEmpty && departamentos.length == 1
+          ? departamentos.single
+          : null,
+    );
   }
 
   /// Identificador de sesión de facturación. Google cobra el autocompletado

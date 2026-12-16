@@ -53,11 +53,16 @@ void main() {
                     'status': 'OK',
                     'results': [
                       {
+                        'types': ['locality'],
                         'partial_match': parcial,
                         'address_components': [
                           {
                             'long_name': 'Bogotá',
                             'types': ['locality']
+                          },
+                          {
+                            'short_name': 'CO',
+                            'types': ['country']
                           }
                         ],
                         'geometry': {
@@ -66,9 +71,63 @@ void main() {
                       }
                     ]
                   }),
-                  200, headers: {'content-type': 'application/json; charset=utf-8'});
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'});
             }));
   });
+
+  test('reintenta Arauca en su departamento y prefiere el centro urbano',
+      () async {
+    final consultas = <String?>[];
+    Map<String, dynamic> lugar(String tipo, double latitud) => {
+          'types': [tipo, 'political'],
+          'address_components': [
+            if (tipo != 'administrative_area_level_1')
+              {
+                'long_name': 'Arauca',
+                'types': [tipo]
+              },
+            {
+              'long_name': 'Arauca',
+              'types': ['administrative_area_level_1']
+            },
+            {
+              'long_name': 'Colombia',
+              'short_name': 'CO',
+              'types': ['country']
+            },
+          ],
+          'geometry': {
+            'location': {'lat': latitud, 'lng': -70.754}
+          },
+        };
+
+    await http.runWithClient(() async {
+      final centro =
+          await PlacesService('clave-ficticia').centroCiudad('Arauca');
+      expect(centro?.latitud, 7.087);
+      expect(centro?.longitud, -70.754);
+      expect(consultas, ['Arauca, Colombia', 'Arauca, Arauca, Colombia']);
+    },
+        () => MockClient((request) async {
+              consultas.add(request.url.queryParameters['address']);
+              expect(request.url.queryParameters['components'], 'country:CO');
+              return http.Response(
+                jsonEncode({
+                  'status': 'OK',
+                  'results': consultas.length == 1
+                      ? [lugar('administrative_area_level_1', 6.547)]
+                      : [
+                          lugar('administrative_area_level_2', 6.780),
+                          lugar('locality', 7.087),
+                        ],
+                }),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }));
+  });
+
   for (final places in [false, true]) {
     test('conserva Bogotá una sola vez en ${places ? 'Places' : 'Geocoding'}',
         () {

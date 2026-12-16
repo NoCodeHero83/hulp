@@ -1,4 +1,7 @@
 import '/components/encabezado_principal_widget.dart';
+import '/components/menu_bar_widget.dart';
+import '/components/metodo_pago_predeterminado_widget.dart';
+import '/backend/metodo_pago_predeterminado.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/notificaciones_modal_widget.dart';
@@ -26,6 +29,8 @@ class MistarjetasWidget extends StatefulWidget {
 
 class _MistarjetasWidgetState extends State<MistarjetasWidget> {
   late MistarjetasModel _model;
+  late Future<MetodoPagoPredeterminado?> _predeterminado =
+      MetodoPagoPredeterminado.consultar();
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -58,6 +63,7 @@ class _MistarjetasWidgetState extends State<MistarjetasWidget> {
           titulo: 'Mis tarjetas',
           alVolver: context.safePop,
         ),
+        bottomNavigationBar: const MenuBarWidget(index: 3),
         body: StreamBuilder<List<TarjetasGuardadasRow>>(
           stream: _model.containerSupabaseStream ??= SupaFlow.client
               .from("tarjetas_guardadas")
@@ -157,7 +163,7 @@ class _MistarjetasWidgetState extends State<MistarjetasWidget> {
                               children: List.generate(tarjetas.length,
                                       (tarjetasIndex) {
                                 final tarjetasItem = tarjetas[tarjetasIndex];
-                                return Container(
+                                final tarjeta = Container(
                                   width: double.infinity,
                                   height: 200.0,
                                   constraints: BoxConstraints(
@@ -482,29 +488,15 @@ class _MistarjetasWidgetState extends State<MistarjetasWidget> {
                                                                           .id,
                                                                     ),
                                                                   );
-                                                                  if (Navigator.of(
-                                                                          context)
-                                                                      .canPop()) {
-                                                                    context
+                                                                  if (dialogContext.mounted) {
+                                                                    Navigator.of(dialogContext)
                                                                         .pop();
                                                                   }
-                                                                  context
-                                                                      .pushNamed(
-                                                                    MistarjetasWidget
-                                                                        .routeName,
-                                                                    extra: <String,
-                                                                        dynamic>{
-                                                                      '__transition_info__':
-                                                                          TransitionInfo(
-                                                                        hasTransition:
-                                                                            true,
-                                                                        transitionType:
-                                                                            PageTransitionType.fade,
-                                                                        duration:
-                                                                            Duration(milliseconds: 0),
-                                                                      ),
-                                                                    },
-                                                                  );
+                                                                  if (context.mounted &&
+                                                                      Navigator.of(context)
+                                                                          .canPop()) {
+                                                                    context.pop();
+                                                                  }
                                                                 },
                                                               ),
                                                             ),
@@ -523,6 +515,26 @@ class _MistarjetasWidgetState extends State<MistarjetasWidget> {
                                       ],
                                     ),
                                   ),
+                                );
+                                return Column(
+                                  key: ValueKey(tarjetasItem.id),
+                                  children: [
+                                    tarjeta,
+                                    if (tarjetasItem.activa == true)
+                                      ConstrainedBox(
+                                        constraints:
+                                            const BoxConstraints(maxWidth: 470),
+                                        child: BotonMetodoPredeterminado(
+                                          predeterminado: _predeterminado,
+                                          id: tarjetasItem.id,
+                                          tipo: 'CARD',
+                                          alGuardar: () => setState(() {
+                                            _predeterminado =
+                                                MetodoPagoPredeterminado.consultar();
+                                          }),
+                                        ),
+                                      ),
+                                  ],
                                 );
                               })
                                   .divide(SizedBox(height: 20.0))

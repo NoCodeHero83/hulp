@@ -1,21 +1,25 @@
-import '/components/encabezado_principal_widget.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '/backend/supabase/supabase.dart';
 import '/components/menu_bar_widget.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
-import '/index.dart';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'subcategorias_model.dart';
+import '/flutter_flow/hulp_colors.dart';
+import '/flutter_flow/hulp_text_styles.dart';
+import '/registro/pages/servicios/servicios_widget.dart';
+
 export 'subcategorias_model.dart';
 
 class SubcategoriasWidget extends StatefulWidget {
   const SubcategoriasWidget({
     super.key,
     required this.rowcategoria,
+    this.cargarSubcategorias,
   });
 
   final CategoriasRow? rowcategoria;
+  final Future<List<SubcategoriasRow>> Function(String categoriaId)?
+      cargarSubcategorias;
 
   static String routeName = 'subcategorias';
   static String routePath = '/subcategorias';
@@ -25,241 +29,258 @@ class SubcategoriasWidget extends StatefulWidget {
 }
 
 class _SubcategoriasWidgetState extends State<SubcategoriasWidget> {
-  late SubcategoriasModel _model;
-
-  final scaffoldKey = GlobalKey<ScaffoldState>();
+  late Future<List<SubcategoriasRow>> _subcategorias;
 
   @override
   void initState() {
     super.initState();
-    _model = createModel(context, () => SubcategoriasModel());
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
+    _subcategorias = _cargarCatalogo();
   }
 
   @override
-  void dispose() {
-    _model.dispose();
+  void didUpdateWidget(covariant SubcategoriasWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.rowcategoria?.id != widget.rowcategoria?.id) {
+      _subcategorias = _cargarCatalogo();
+    }
+  }
 
-    super.dispose();
+  Future<List<SubcategoriasRow>> _cargarCatalogo() async {
+    final categoriaId = widget.rowcategoria?.id;
+    if (categoriaId == null) return [];
+
+    return widget.cargarSubcategorias?.call(categoriaId) ??
+        SubcategoriasTable().queryRows(
+          queryFn: (q) => q.eq('categoria_id', categoriaId),
+        );
+  }
+
+  void _abrirServicios(SubcategoriasRow subcategoria) {
+    context.pushNamed(
+      ServiciosWidget.routeName,
+      queryParameters: {
+        'subcategoria': serializeParam(subcategoria.id, ParamType.String),
+      }.withoutNulls,
+      extra: const <String, dynamic>{
+        '__transition_info__': TransitionInfo(
+          hasTransition: true,
+          transitionType: PageTransitionType.fade,
+          duration: Duration(milliseconds: 500),
+        ),
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        FocusManager.instance.primaryFocus?.unfocus();
-      },
-      child: Scaffold(
-        key: scaffoldKey,
-        backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
-        appBar: EncabezadoPrincipalWidget.subpantalla(
-          titulo: valueOrDefault<String>(widget.rowcategoria?.nombre, '-'),
-          alVolver: context.safePop,
+    return Scaffold(
+      backgroundColor: HulpColors.background,
+      appBar: AppBar(
+        backgroundColor: HulpColors.background,
+        foregroundColor: HulpColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark
+            .copyWith(statusBarColor: Colors.transparent),
+        toolbarHeight: 64,
+        centerTitle: true,
+        leading: BackButton(onPressed: context.safePop),
+        title: Text(
+          widget.rowcategoria?.nombre.trim() ?? 'Subcategorías',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: HulpTextStyles.header.copyWith(color: HulpColors.textPrimary),
         ),
-        bottomNavigationBar: const MenuBarWidget(index: 0),
-        body: Container(
-          decoration: BoxDecoration(
-            color: FlutterFlowTheme.of(context).primaryBackground,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.max,
-              children: [
-                Padding(
-                  padding:
-                      EdgeInsetsDirectional.fromSTEB(16.0, 20.0, 16.0, 0.0),
-                  child: FutureBuilder<List<SubcategoriasRow>>(
-                    future: SubcategoriasTable().queryRows(
-                      queryFn: (q) => q.eqOrNull(
-                        'categoria_id',
-                        widget.rowcategoria?.id,
-                      ),
-                    ),
-                    builder: (context, snapshot) {
-                      // Customize what your widget looks like when it's loading.
-                      if (!snapshot.hasData) {
-                        return Center(
-                          child: SizedBox(
-                            width: 50.0,
-                            height: 50.0,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                FlutterFlowTheme.of(context).primary,
-                              ),
-                            ),
+      ),
+      bottomNavigationBar: const MenuBarWidget(index: 0),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: FutureBuilder<List<SubcategoriasRow>>(
+            future: _subcategorias,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(
+                  child: CircularProgressIndicator(color: HulpColors.brand),
+                );
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'No pudimos cargar las subcategorías.',
+                          style: HulpTextStyles.body,
+                          textAlign: TextAlign.center,
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _subcategorias = _cargarCatalogo();
+                          }),
+                          style: TextButton.styleFrom(
+                            foregroundColor: HulpColors.brand,
                           ),
-                        );
-                      }
-                      List<SubcategoriasRow> listViewSubcategoriasRowList =
-                          snapshot.data!;
-
-                      return ListView.separated(
-                        padding: EdgeInsets.zero,
-                        primary: false,
-                        shrinkWrap: true,
-                        scrollDirection: Axis.vertical,
-                        itemCount: listViewSubcategoriasRowList.length,
-                        separatorBuilder: (_, __) => SizedBox(height: 12.0),
-                        itemBuilder: (context, listViewIndex) {
-                          final listViewSubcategoriasRow =
-                              listViewSubcategoriasRowList[listViewIndex];
-                          return InkWell(
-                            splashColor: Colors.transparent,
-                            focusColor: Colors.transparent,
-                            hoverColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            onTap: () async {
-                              context.pushNamed(
-                                ServiciosWidget.routeName,
-                                queryParameters: {
-                                  'subcategoria': serializeParam(
-                                    listViewSubcategoriasRow.id,
-                                    ParamType.String,
-                                  ),
-                                }.withoutNulls,
-                                extra: <String, dynamic>{
-                                  '__transition_info__': TransitionInfo(
-                                    hasTransition: true,
-                                    transitionType: PageTransitionType.fade,
-                                    duration: Duration(milliseconds: 500),
-                                  ),
-                                },
-                              );
-                            },
-                            child: Container(
-                              width: 232.0,
-                              decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
-                                    .secondaryBackground,
-                                borderRadius: BorderRadius.circular(20.0),
-                                border: Border.all(
-                                  color: Color(0xFFB5B5B5),
-                                  width: 1.2,
-                                ),
-                              ),
-                              foregroundDecoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20.0),
-                                border: Border(
-                                  top: BorderSide(
-                                    color: FlutterFlowTheme.of(context)
-                                        .primary,
-                                    width: 3.0,
-                                  ),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.all(12.0),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.max,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      child: Image.network(
-                                        valueOrDefault<String>(
-                                          listViewSubcategoriasRow.imagenUrl,
-                                          'https://www.onephoto.es/server/Portal_0017172/img/products/no_image_xxl.jpg',
-                                        ),
-                                        width: 96.0,
-                                        height: 96.0,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                    Flexible(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.max,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Padding(
-                                            padding:
-                                                EdgeInsetsDirectional.fromSTEB(
-                                                    0.0, 4.0, 0.0, 0.0),
-                                            child: Text(
-                                              listViewSubcategoriasRow.nombre,
-                                              style: FlutterFlowTheme.of(
-                                                      context)
-                                                  .bodyMedium
-                                                  .override(
-                                                    font: GoogleFonts.inter(
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                      fontStyle:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .bodyMedium
-                                                              .fontStyle,
-                                                    ),
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .primary,
-                                                    fontSize: 14.0,
-                                                    letterSpacing: 0.0,
-                                                    fontWeight: FontWeight.w500,
-                                                    fontStyle:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .bodyMedium
-                                                            .fontStyle,
-                                                  ),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding:
-                                                EdgeInsetsDirectional.fromSTEB(
-                                                    0.0, 10.0, 0.0, 0.0),
-                                            child: Text(
-                                              valueOrDefault<String>(
-                                                listViewSubcategoriasRow
-                                                    .descripcion,
-                                                'Sin descripción',
-                                              ),
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font: GoogleFonts.inter(
-                                                          fontWeight:
-                                                              FontWeight.normal,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        color:
-                                                            Color(0xFF7C766C),
-                                                        fontSize: 14.0,
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FontWeight.normal,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ].divide(SizedBox(width: 12.0)),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
+                          child: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                );
+              }
+
+              final subcategorias = snapshot.requireData;
+              if (subcategorias.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Todavía no hay subcategorías disponibles.',
+                      style: HulpTextStyles.body,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+                itemCount: subcategorias.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 11),
+                itemBuilder: (context, index) {
+                  final subcategoria = subcategorias[index];
+                  return _TarjetaSubcategoria(
+                    subcategoria: subcategoria,
+                    alPulsar: () => _abrirServicios(subcategoria),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaSubcategoria extends StatelessWidget {
+  const _TarjetaSubcategoria({
+    required this.subcategoria,
+    required this.alPulsar,
+  });
+
+  final SubcategoriasRow subcategoria;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: HulpColors.surface,
+          elevation: 1,
+          shadowColor: const Color(0x20000000),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: HulpColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: alPulsar,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(9, 10, 9, 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: HulpColors.brand,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _FotoSubcategoria(url: subcategoria.imagenUrl),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          subcategoria.nombre.trim(),
+                          style: HulpTextStyles.inter(
+                            17,
+                            color: HulpColors.brand,
+                            weight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          valueOrDefault<String>(
+                            subcategoria.descripcion?.trim(),
+                            'Sin descripción',
+                          ),
+                          style: HulpTextStyles.body.copyWith(
+                            color: HulpColors.textSecondary,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 22,
+                    color: HulpColors.brand,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FotoSubcategoria extends StatelessWidget {
+  const _FotoSubcategoria({required this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(url?.trim() ?? '');
+    final tieneFoto = uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+    const respaldo = ColoredBox(
+      color: HulpColors.brandSoft,
+      child: Center(
+        child: Icon(Icons.image_outlined, size: 32, color: HulpColors.brand),
+      ),
+    );
+
+    return SizedBox.square(
+      dimension: 86,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: tieneFoto
+            ? Image.network(
+                uri.toString(),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                frameBuilder: (_, imagen, frame, __) =>
+                    frame == null ? respaldo : imagen,
+                errorBuilder: (_, __, ___) => respaldo,
+              )
+            : respaldo,
       ),
     );
   }

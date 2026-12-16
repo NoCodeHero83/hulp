@@ -174,7 +174,7 @@ class _TerminosycondicionesCopyWidgetState
                   model: _model.menuBarModel,
                   updateCallback: () => safeSetState(() {}),
                   child: MenuBarWidget(
-                    index: 0,
+                    index: 3,
                   ),
                 ),
               ),

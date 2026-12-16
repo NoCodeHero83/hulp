@@ -121,36 +121,29 @@ class _AlertCerrarsesionWidgetState extends State<AlertCerrarsesionWidget> {
                     child: Padding(
                       padding:
                           EdgeInsetsDirectional.fromSTEB(4.0, 8.0, 4.0, 8.0),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.max,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            valueOrDefault<String>(
-                              widget.nombre != null && widget.nombre != ''
-                                  ? 'Desactivar cuenta'
-                                  : 'Cerrar sesión',
-                              'Cerrar sesión',
+                      child: Text(
+                        valueOrDefault<String>(
+                          widget.nombre != null && widget.nombre != ''
+                              ? 'Desactivar cuenta'
+                              : 'Cerrar sesión',
+                          'Cerrar sesión',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: FlutterFlowTheme.of(context).bodyMedium.override(
+                              font: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                fontStyle: FlutterFlowTheme.of(context)
+                                    .bodyMedium
+                                    .fontStyle,
+                              ),
+                              color: Color(0xFFBC1021),
+                              fontSize: 16.0,
+                              letterSpacing: 0.0,
+                              fontWeight: FontWeight.w600,
+                              fontStyle: FlutterFlowTheme.of(context)
+                                  .bodyMedium
+                                  .fontStyle,
                             ),
-                            style: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .override(
-                                  font: GoogleFonts.inter(
-                                    fontWeight: FontWeight.w600,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .fontStyle,
-                                  ),
-                                  color: Color(0xFFBC1021),
-                                  fontSize: 16.0,
-                                  letterSpacing: 0.0,
-                                  fontWeight: FontWeight.w600,
-                                  fontStyle: FlutterFlowTheme.of(context)
-                                      .bodyMedium
-                                      .fontStyle,
-                                ),
-                          ),
-                        ].divide(SizedBox(width: 8.0)),
                       ),
                     ),
                   ),
@@ -178,15 +171,11 @@ class _AlertCerrarsesionWidgetState extends State<AlertCerrarsesionWidget> {
                       child: Padding(
                         padding:
                             EdgeInsetsDirectional.fromSTEB(4.0, 8.0, 4.0, 8.0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.max,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Cancelar',
-                              style: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .override(
+                        child: Text(
+                          'Cancelar',
+                          textAlign: TextAlign.center,
+                          style:
+                              FlutterFlowTheme.of(context).bodyMedium.override(
                                     font: GoogleFonts.inter(
                                       fontWeight: FontWeight.w600,
                                       fontStyle: FlutterFlowTheme.of(context)
@@ -202,8 +191,6 @@ class _AlertCerrarsesionWidgetState extends State<AlertCerrarsesionWidget> {
                                         .bodyMedium
                                         .fontStyle,
                                   ),
-                            ),
-                          ].divide(SizedBox(width: 8.0)),
                         ),
                       ),
                     ),

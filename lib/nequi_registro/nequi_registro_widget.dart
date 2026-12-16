@@ -1,9 +1,13 @@
 import '/components/encabezado_principal_widget.dart';
+import '/components/menu_bar_widget.dart';
+import '/components/metodo_pago_predeterminado_widget.dart';
+import '/backend/metodo_pago_predeterminado.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/hulp_colors.dart';
+import '/flutter_flow/hulp_text_styles.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/widgets/index.dart' as custom_widgets;
 import 'package:flutter/material.dart';
@@ -26,7 +30,10 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
   late NequiRegistroModel _model;
   bool _consultandoVinculo = true;
   bool _errorVinculo = false;
+  bool _desvinculando = false;
   MetodosPagoRow? _nequiVinculado;
+  late Future<MetodoPagoPredeterminado?> _predeterminado =
+      MetodoPagoPredeterminado.consultar();
   bool _cargandoTokens = true;
   String? _errorTokens;
   String _acceptanceToken = '';
@@ -68,8 +75,12 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
           )
           .timeout(const Duration(seconds: 15));
       if (!mounted) return;
-      final activos = metodos.where((metodo) => const {'activo', 'active'}
-          .contains(metodo.estado.trim().toLowerCase()));
+      final activos = metodos.where((metodo) => const {
+            'activo',
+            'active',
+            'approved',
+            'available'
+          }.contains(metodo.estado.trim().toLowerCase()));
       final vinculado = activos
               .where((metodo) => metodo.esPredeterminado == true)
               .firstOrNull ??
@@ -90,8 +101,7 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
 
   Widget _tarjetaVinculo(MetodosPagoRow metodo) {
     final tema = FlutterFlowTheme.of(context);
-    final digitos = (metodo.numeroTelefono ?? metodo.ultimosCuatro ?? '')
-        .replaceAll(RegExp(r'\D'), '');
+    final telefono = _telefonoEnmascarado(metodo);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 20),
@@ -111,17 +121,138 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
               children: [
                 Text('Nequi vinculado',
                     style: tema.titleSmall.copyWith(color: tema.primary)),
-                if (digitos.length >= 4)
-                  Text('+57 ••• ••• ${digitos.substring(digitos.length - 4)}',
-                      style: tema.bodyMedium),
-                if (metodo.esPredeterminado == true)
-                  Text('Predeterminado', style: tema.bodySmall),
+                if (telefono != null) Text(telefono, style: tema.bodyMedium),
+                InsigniaMetodoPredeterminado(
+                  predeterminado: _predeterminado,
+                  id: metodo.id,
+                  tipo: 'NEQUI',
+                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  String? _telefonoEnmascarado(MetodosPagoRow metodo) {
+    final digitos = (metodo.numeroTelefono ?? metodo.ultimosCuatro ?? '')
+        .replaceAll(RegExp(r'\D'), '');
+    if (digitos.length < 4) return null;
+    return '+57 ••• ••• ${digitos.substring(digitos.length - 4)}';
+  }
+
+  Future<void> _confirmarDesvinculacion(MetodosPagoRow metodo) async {
+    final telefono = _telefonoEnmascarado(metodo);
+    final confirmado = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.34),
+      builder: (dialogContext) {
+        final tema = FlutterFlowTheme.of(dialogContext);
+        final forma = RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        );
+        return Dialog(
+          backgroundColor: tema.primaryBackground,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          constraints: const BoxConstraints(maxWidth: 380),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '¿Desvincular Nequi?',
+                  style: HulpTextStyles.inter(24, weight: FontWeight.w700),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Esta cuenta dejará de estar disponible para nuevos cobros en Hulp.',
+                  style: HulpTextStyles.input,
+                  textAlign: TextAlign.center,
+                ),
+                if (telefono != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    telefono,
+                    style: HulpTextStyles.input,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                const SizedBox(height: 22),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          foregroundColor: tema.primaryText,
+                          side: BorderSide(color: tema.primaryText),
+                          shape: forma,
+                          textStyle: HulpTextStyles.primaryAction,
+                        ),
+                        child:
+                            const Text('Cancelar', textAlign: TextAlign.center),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          backgroundColor: HulpColors.error,
+                          foregroundColor: Colors.white,
+                          shape: forma,
+                          textStyle: HulpTextStyles.primaryAction,
+                        ),
+                        child: const Text('Desvincular',
+                            textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || confirmado != true || _desvinculando) return;
+
+    setState(() => _desvinculando = true);
+    try {
+      await SupaFlow.client.rpc<Object?>('desvincular_nequi',
+          params: {'p_id': metodo.id}).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _desvinculando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('No pudimos desvincular Nequi. Reintenta.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _desvinculando = false;
+      _predeterminado = MetodoPagoPredeterminado.consultar();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Nequi desvinculado de Hulp.')),
+    );
+    await _cargarVinculo();
   }
 
   Future<void> _cargarTokens() async {
@@ -191,6 +322,7 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
           titulo: 'Nequi',
           alVolver: context.safePop,
         ),
+        bottomNavigationBar: const MenuBarWidget(index: 3),
         body: SafeArea(
           top: true,
           child: Padding(
@@ -224,9 +356,37 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
                     onPressed: _cargarVinculo,
                     child: const Text('Reintentar'),
                   ),
-                ] else if (_nequiVinculado case final metodo?)
-                  _tarjetaVinculo(metodo)
-                else ...[
+                ] else if (_nequiVinculado case final metodo?) ...[
+                  _tarjetaVinculo(metodo),
+                  BotonMetodoPredeterminado(
+                    predeterminado: _predeterminado,
+                    id: metodo.id,
+                    tipo: 'NEQUI',
+                    alGuardar: () => setState(() {
+                      _predeterminado = MetodoPagoPredeterminado.consultar();
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _desvinculando
+                        ? null
+                        : () => _confirmarDesvinculacion(metodo),
+                    icon: const Icon(Icons.link_off_rounded, size: 24),
+                    label: Text(
+                      _desvinculando ? 'Desvinculando…' : 'Desvincular Nequi',
+                      textAlign: TextAlign.center,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      foregroundColor: HulpColors.error,
+                      side: const BorderSide(color: HulpColors.error),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: HulpTextStyles.primaryAction,
+                    ),
+                  ),
+                ] else ...[
                   Padding(
                     padding:
                         EdgeInsetsDirectional.fromSTEB(0.0, 20.0, 0.0, 20.0),
@@ -285,7 +445,7 @@ class _NequiRegistroWidgetState extends State<NequiRegistroWidget> {
                                           .labelMedium
                                           .fontStyle,
                                     ),
-                                hintText: 'Numero de telefono',
+                                hintText: 'Número de teléfono',
                                 hintStyle: FlutterFlowTheme.of(context)
                                     .labelMedium
                                     .override(

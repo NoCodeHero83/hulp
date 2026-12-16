@@ -3,6 +3,7 @@ import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/menu_bar_widget.dart';
 import '/flutter_flow/flutter_flow_drop_down.dart';
+import '/flutter_flow/tipo_documento.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
@@ -208,17 +209,34 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
         // Customize what your widget looks like when it's loading.
         if (!snapshot.hasData) {
           return Scaffold(
+            key: scaffoldKey,
+            resizeToAvoidBottomInset: false,
             backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
-            body: Center(
-              child: SizedBox(
-                width: 50.0,
-                height: 50.0,
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    FlutterFlowTheme.of(context).primary,
+            appBar: EncabezadoPrincipalWidget.subpantalla(
+              titulo: 'Datos personales',
+              alVolver: context.safePop,
+            ),
+            body: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: SizedBox(
+                      width: 50.0,
+                      height: 50.0,
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          FlutterFlowTheme.of(context).primary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                wrapWithModel(
+                  model: _model.menuBarModel,
+                  updateCallback: () => safeSetState(() {}),
+                  child: const MenuBarWidget(index: 0, resaltarCuenta: true),
+                ),
+              ],
             ),
           );
         }
@@ -417,10 +435,10 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                               controller: _model.dropDownDocValueController ??=
                                   FormFieldController<String>(
                                 _model.dropDownDocValue ??=
-                                    datosPersonalesUsuariosRow?.tipoDocumento,
+                                    normalizarTipoDocumento(datosPersonalesUsuariosRow?.tipoDocumento),
                               ),
                               options: const [
-                                'Cédula ciudadanía',
+                                'Cédula de ciudadanía',
                                 'Carnet de extranjería',
                                 'Pasaporte',
                                 'NIT'
@@ -433,8 +451,8 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                               ],
                               onChanged: (val) => safeSetState(
                                   () => _model.dropDownDocValue = val),
-                              hintText:
-                                  datosPersonalesUsuariosRow?.tipoDocumento,
+                              hintText: normalizarTipoDocumento(
+                                  datosPersonalesUsuariosRow?.tipoDocumento),
                               height: 50,
                               selectedMaxLines: 2,
                             ),
@@ -551,7 +569,7 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                                         _model.textFieldNomTextController.text,
                                     'apellidos':
                                         _model.textFieldApeTextController.text,
-                                    'tipo_documento': _model.dropDownDocValue,
+                                    'tipo_documento': normalizarTipoDocumento(_model.dropDownDocValue),
                                     'numero_documento': _model
                                         .textFieldNumDocTextController.text,
                                     'codigo_pais': _model.dropDownValue,

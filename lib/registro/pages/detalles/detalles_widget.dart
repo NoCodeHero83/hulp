@@ -37,6 +37,7 @@ class _DetallesWidgetState extends State<DetallesWidget> {
 
   ServiciosRow? _servicio;
   bool _loading = true;
+  bool _errorCarga = false;
 
   @override
   void initState() {
@@ -48,25 +49,31 @@ class _DetallesWidgetState extends State<DetallesWidget> {
 
   Future<void> _fetchServicio() async {
     if (widget.servicioId == null) {
-      debugPrint('🔍 DetallesWidget: servicioId is null');
       if (mounted) safeSetState(() => _loading = false);
       return;
     }
-    debugPrint('🔍 DetallesWidget: fetching servicioId=${widget.servicioId}');
+    safeSetState(() {
+      _loading = true;
+      _errorCarga = false;
+    });
     try {
       final rows = await ServiciosTable().queryRows(
-        queryFn: (q) => q.eq('id', widget.servicioId!),
+        queryFn: (q) => q.eq('id', widget.servicioId!).eq('estado', 'activo'),
+        limit: 1,
       );
-      debugPrint('🔍 DetallesWidget: query returned ${rows.length} rows');
       if (mounted) {
         safeSetState(() {
           _servicio = rows.isNotEmpty ? rows.first : null;
           _loading = false;
         });
       }
-    } catch (e) {
-      debugPrint('🔍 DetallesWidget: fetch error: $e');
-      if (mounted) safeSetState(() => _loading = false);
+    } catch (_) {
+      if (mounted) {
+        safeSetState(() {
+          _errorCarga = true;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -89,6 +96,40 @@ class _DetallesWidgetState extends State<DetallesWidget> {
             ),
           ),
         ),
+      );
+    }
+
+    final servicio = _servicio;
+    if (_errorCarga || servicio == null) {
+      return Scaffold(
+        backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+        appBar: EncabezadoPrincipalWidget.subpantalla(
+          titulo: 'Detalles',
+          alVolver: context.safePop,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _errorCarga
+                      ? 'No se pudo cargar el servicio.'
+                      : 'Este servicio ya no está disponible.',
+                  textAlign: TextAlign.center,
+                  style: FlutterFlowTheme.of(context).bodyMedium,
+                ),
+                if (_errorCarga)
+                  TextButton(
+                    onPressed: _fetchServicio,
+                    child: const Text('Reintentar'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: const MenuBarWidget(index: 0),
       );
     }
 
@@ -405,9 +446,7 @@ class _DetallesWidgetState extends State<DetallesWidget> {
                 child: FFButtonWidget(
                   onPressed: () async {
                     if (loggedIn) {
-                      if (_servicio != null) {
-                        ServiceStore.set(_servicio!);
-                      }
+                      ServiceStore.set(servicio);
                       context.pushNamed(
                         ServiceBookingFormPage.routeName,
                       );

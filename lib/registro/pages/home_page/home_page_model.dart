@@ -20,10 +20,6 @@ class HomePageModel extends FlutterFlowModel<HomePageWidget> {
   bool? notificacionActiva;
   // Stores action output result for [Backend Call - Query Rows] action in HomePage widget.
   List<AppVersionRow>? appversion23;
-  // State field(s) for TextField widget.
-  FocusNode? textFieldFocusNode;
-  TextEditingController? textController;
-  String? Function(BuildContext, String?)? textControllerValidator;
   // Model for MenuBar component.
   late MenuBarModel menuBarModel;
 
@@ -34,9 +30,6 @@ class HomePageModel extends FlutterFlowModel<HomePageWidget> {
 
   @override
   void dispose() {
-    textFieldFocusNode?.dispose();
-    textController?.dispose();
-
     menuBarModel.dispose();
   }
 }

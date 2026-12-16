@@ -112,7 +112,7 @@ class _TerminosycondicionesWidgetState
                                     await launchURL(
                                         'https://zexegravzidwloxeimxx.supabase.co/storage/v1/object/public/archivos/Terminos%20y%20condiciones.pdf');
                                   },
-                                  text: 'Descargar Terminos y Condiciones',
+                                  text: 'Descargar Términos y Condiciones',
                                   icon: Icon(
                                     Icons.download_sharp,
                                     size: 20.0,
@@ -174,7 +174,7 @@ class _TerminosycondicionesWidgetState
                   model: _model.menuBarModel,
                   updateCallback: () => safeSetState(() {}),
                   child: MenuBarWidget(
-                    index: 0,
+                    index: 3,
                   ),
                 ),
               ),

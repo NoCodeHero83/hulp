@@ -6,6 +6,7 @@ import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/hulp_colors.dart';
+import '/flutter_flow/tipo_documento.dart';
 import '/registro/login/login_widget.dart';
 import '/registro/pages/home_page/home_page_widget.dart';
 
@@ -88,8 +89,9 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
         _documento.text = ficha.numeroDocumento ?? '';
         _telefono.text = ficha.telefono ?? '';
         _direccion.text = ficha.direccion ?? '';
-        if (_tiposDocumento.contains(ficha.tipoDocumento)) {
-          _tipoDocumento = ficha.tipoDocumento;
+        final tipoDocumento = normalizarTipoDocumento(ficha.tipoDocumento);
+        if (_tiposDocumento.contains(tipoDocumento)) {
+          _tipoDocumento = tipoDocumento;
         }
       }
 

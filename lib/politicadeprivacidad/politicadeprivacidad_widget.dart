@@ -74,7 +74,7 @@ class _PoliticadeprivacidadWidgetState
               model: _model.menuBarModel,
               updateCallback: () => safeSetState(() {}),
               child: MenuBarWidget(
-                index: 0,
+                index: 3,
               ),
             ),
           ],

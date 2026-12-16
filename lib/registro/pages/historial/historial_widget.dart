@@ -16,6 +16,7 @@ import '/flutter_flow/estado_solicitud_cliente.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/index.dart' show ChatWidget;
 import 'historial_model.dart';
+import 'perfil_proveedor_widget.dart';
 
 export 'historial_model.dart';
 
@@ -63,6 +64,7 @@ class _TarjetaSolicitud extends StatefulWidget {
 
 class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
   Future<int>? _sinLeer;
+  ModalRoute<bool>? _rutaPerfil;
 
   VwSolicitudesServiciosCompletaRow get _solicitud => widget.solicitud;
   String get _servicio =>
@@ -73,6 +75,8 @@ class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
       widget.usuarioId.isNotEmpty;
   bool get _permiteCambios =>
       const {'entrantes', 'aceptadas'}.contains(_solicitud.estadoSolicitud);
+  String? get _perfilEnviado =>
+      _solicitud.getField<String>('perfil_enviado_en');
 
   Future<int> _consultarSinLeer() async {
     if (!_tieneChat) return 0;
@@ -93,6 +97,75 @@ class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
         oldWidget.solicitud.solicitudId != _solicitud.solicitudId ||
         oldWidget.solicitud.profesionalId != _solicitud.profesionalId) {
       _sinLeer = null;
+    }
+    if (oldWidget.usuarioId != widget.usuarioId ||
+        oldWidget.solicitud.profesionalId != _solicitud.profesionalId ||
+        oldWidget.solicitud.getField<String>('perfil_enviado_en') !=
+            _perfilEnviado) {
+      _retirarPanelPerfil();
+    }
+  }
+
+  @override
+  void dispose() {
+    _retirarPanelPerfil();
+    super.dispose();
+  }
+
+  void _retirarPanelPerfil() {
+    final ruta = _rutaPerfil;
+    _rutaPerfil = null;
+    if (ruta == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ruta.isActive) ruta.navigator?.removeRoute(ruta);
+    });
+  }
+
+  Future<void> _verPerfil(String id, String proveedorId) async {
+    final marca = _perfilEnviado;
+    final abrirChat = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      backgroundColor: PanelPerfilProveedor.fondo,
+      clipBehavior: Clip.antiAlias,
+      constraints: const BoxConstraints(maxWidth: 540),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        _rutaPerfil = ModalRoute.of<bool>(sheetContext);
+        return PanelPerfilProveedor(
+          servicio: _servicio,
+          ticket: _solicitud.ticket,
+          iconoServicio: _iconoServicio(),
+          consultar: () async {
+            final respuesta = await SupaFlow.client.functions.invoke(
+              'solicitudes-finanzas',
+              body: {
+                'accion': 'perfil_proveedor_cliente',
+                'id': id,
+                'profesional_id': proveedorId,
+              },
+            );
+            final data = respuesta.data;
+            return data == null
+                ? null
+                : PerfilProveedor.fromJson(data as Map<String, dynamic>);
+          },
+          onAbrirChat:
+              _tieneChat ? () => Navigator.of(sheetContext).pop(true) : null,
+        );
+      },
+    );
+    _rutaPerfil = null;
+    if (mounted &&
+        abrirChat == true &&
+        marca == _perfilEnviado &&
+        _solicitud.profesionalId == proveedorId &&
+        _tieneChat) {
+      await _abrirChat();
     }
   }
 
@@ -263,6 +336,8 @@ class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
 
   Widget _detalles() {
     final id = _solicitud.solicitudId;
+    final proveedor = _solicitud.profesionalId;
+    final nombreProveedor = _solicitud.proveedorNombreCompleto?.trim();
     final fecha = _solicitud.fecha;
     final hora = _solicitud.hora?.time;
     final muestraDesglose =
@@ -285,11 +360,17 @@ class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
             ),
           ),
           const SizedBox(height: 6),
-          _filaDetalle(
-              Icons.person_outline,
-              'Proveedor',
-              valueOrDefault(
-                  _solicitud.proveedorNombreCompleto?.trim(), 'Sin asignar')),
+          if (_perfilEnviado != null && id != null && proveedor != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: TarjetaPerfilProveedor(
+                nombre: valueOrDefault(nombreProveedor, 'Profesional'),
+                onVerPerfil: () => _verPerfil(id, proveedor),
+              ),
+            )
+          else
+            _filaDetalle(Icons.person_outline, 'Proveedor',
+                valueOrDefault(nombreProveedor, 'Sin asignar')),
           _filaDetalle(Icons.work_outline, 'Servicio', _servicio),
           _filaDetalle(
               Icons.calendar_today_outlined,
@@ -844,10 +925,7 @@ class _HistorialWidgetState extends State<HistorialWidget> {
       );
     }
     if (!snapshot.hasData) {
-      return const SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(child: CircularProgressIndicator(color: _verde)),
-      );
+      return const SliverToBoxAdapter(child: _ListaSolicitudesSkeleton());
     }
 
     final busqueda = _model.busqueda.text.trim().toLowerCase();
@@ -898,6 +976,142 @@ class _HistorialWidgetState extends State<HistorialWidget> {
             );
           },
         ));
+  }
+}
+
+class _ListaSolicitudesSkeleton extends StatefulWidget {
+  const _ListaSolicitudesSkeleton();
+
+  @override
+  State<_ListaSolicitudesSkeleton> createState() =>
+      _ListaSolicitudesSkeletonState();
+}
+
+class _ListaSolicitudesSkeletonState extends State<_ListaSolicitudesSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animacion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _animacion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(13, 17, 13, 20),
+      child: AnimatedBuilder(
+        animation: _animacion,
+        builder: (context, child) => Opacity(
+          opacity: 0.55 + (_animacion.value * 0.3),
+          child: child,
+        ),
+        child: Column(
+          children: List.generate(
+            5,
+            (index) => Padding(
+              padding: EdgeInsets.only(bottom: index == 4 ? 0 : 9),
+              child: const _TarjetaSolicitudSkeleton(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaSolicitudSkeleton extends StatelessWidget {
+  const _TarjetaSolicitudSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: _tarjeta,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: _borde),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16000000),
+            blurRadius: 7,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: _menta,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(width: 1, height: 48, color: _borde),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                _BarraSolicitudSkeleton(width: 52, height: 12),
+                SizedBox(height: 5),
+                _BarraSolicitudSkeleton(width: 130, height: 15),
+                SizedBox(height: 6),
+                _BarraSolicitudSkeleton(width: 92, height: 12),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              _BarraSolicitudSkeleton(
+                width: 66,
+                height: 22,
+                radius: 12,
+                color: _menta,
+              ),
+              SizedBox(height: 7),
+              _BarraSolicitudSkeleton(width: 14, height: 14, radius: 4),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarraSolicitudSkeleton extends StatelessWidget {
+  const _BarraSolicitudSkeleton({
+    required this.width,
+    required this.height,
+    this.radius = 6,
+    this.color = _borde,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
   }
 }
 

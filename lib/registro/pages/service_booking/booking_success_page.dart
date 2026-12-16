@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/flutter_flow/hulp_colors.dart';
+import '/flutter_flow/hulp_text_styles.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/registro/pages/historial/historial_widget.dart';
 import 'booking_args_store.dart';
@@ -22,6 +23,7 @@ const _kTextPrimary = HulpColors.textPrimary;
 const _kTextSecondary = HulpColors.textMuted;
 const _kInfoBg = Color(0xFFEAF4F8);
 const _kInfoIcon = Color(0xFF4A9FC5);
+const _whatsappHulp = '573117640067';
 
 class BookingSuccessPage extends StatefulWidget {
   const BookingSuccessPage({super.key});
@@ -74,10 +76,109 @@ class _BookingSuccessPageState extends State<BookingSuccessPage> {
     return '${dow[0].toUpperCase()}${dow.substring(1)}, ${d.day} de ${meses[d.month]} de ${d.year}';
   }
 
+  Future<void> _confirmarPorWhatsApp(BookingSuccessArgsData args) async {
+    final mensaje = 'Hola, quiero confirmar mi solicitud ${args.solicitudId}: '
+        '${args.serviceName}, $_fechaLabel a las ${args.hora}';
+    // WhatsApp interpreta los espacios escapados como %20.
+    final enlace =
+        'https://wa.me/$_whatsappHulp?text=${Uri.encodeComponent(mensaje)}';
+    try {
+      await launchURL(enlace);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('No pudimos abrir WhatsApp. Intenta de nuevo.')),
+      );
+    }
+  }
+
+  Widget _confirmacionPagoDirecto(BookingSuccessArgsData args) {
+    final fecha = DateFormat('EEE d/M', 'es').format(args.fecha);
+    return Scaffold(
+      backgroundColor: HulpColors.surface,
+      appBar: EncabezadoPrincipalWidget.subpantalla(
+        titulo: 'Hulp',
+        alVolver: () => context.goNamed(HistorialWidget.routeName),
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Center(
+                child: SizedBox.square(
+              dimension: 88,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: Color(0xFFE2F3E8), shape: BoxShape.circle),
+                child: Icon(Icons.check_rounded,
+                    size: 39, color: Color(0xFF268451)),
+              ),
+            )),
+            const SizedBox(height: 14),
+            Text('Tu solicitud quedó registrada',
+                textAlign: TextAlign.center,
+                style: HulpTextStyles.inter(24,
+                    weight: FontWeight.w700, height: 1.2)),
+            const SizedBox(height: 14),
+            Text('Confírmala por WhatsApp con Hulp.',
+                textAlign: TextAlign.center,
+                style:
+                    HulpTextStyles.input.copyWith(color: HulpColors.textMuted)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F3),
+                border: Border.all(color: HulpColors.border),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Solicitud ${args.solicitudId}',
+                        style: HulpTextStyles.label),
+                    const SizedBox(height: 3),
+                    Text(args.serviceName, style: HulpTextStyles.section),
+                    const SizedBox(height: 3),
+                    Text('$fecha · ${args.hora}', style: HulpTextStyles.body),
+                  ]),
+            ),
+          ]),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: () => _confirmarPorWhatsApp(args),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF239D54),
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  textStyle: HulpTextStyles.primaryAction,
+                ),
+                child: const Text('Confirmar por WhatsApp'),
+              ),
+              const SizedBox(height: 12),
+              Text('Abre +57 311 7640067 con el mensaje ya escrito',
+                  textAlign: TextAlign.center, style: HulpTextStyles.help),
+            ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final args = _args;
     // Fallback si se aterriza sin args (hot reload, navegación directa)
-    if (_args == null) {
+    if (args == null) {
       return Scaffold(
         backgroundColor: _kBg,
         body: Center(
@@ -112,6 +213,8 @@ class _BookingSuccessPageState extends State<BookingSuccessPage> {
       );
     }
 
+    if (args.pagoDirecto) return _confirmacionPagoDirecto(args);
+
     return Scaffold(
       backgroundColor: _kBg,
       appBar: const EncabezadoPrincipalWidget(titulo: 'Hulp'),
@@ -122,10 +225,10 @@ class _BookingSuccessPageState extends State<BookingSuccessPage> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _ServiceCard(
-              name: _args!.serviceName,
-              desc: _args!.serviceDesc,
-              price: _args!.servicePrice,
-              imageUrl: _args!.serviceImage,
+              name: args.serviceName,
+              desc: args.serviceDesc,
+              price: args.servicePrice,
+              imageUrl: args.serviceImage,
             ),
             const SizedBox(height: 28),
             const _SuccessIndicator(),
@@ -151,12 +254,12 @@ class _BookingSuccessPageState extends State<BookingSuccessPage> {
             ),
             const SizedBox(height: 20),
             _SummaryCard(
-              solicitudId: _args!.solicitudId,
+              solicitudId: args.solicitudId,
               fecha: _fechaLabel,
-              hora: _args!.hora,
-              ciudad: _args!.ciudad,
-              direccion: _args!.direccion,
-              complemento: _args!.complemento,
+              hora: args.hora,
+              ciudad: args.ciudad,
+              direccion: args.direccion,
+              complemento: args.complemento,
             ),
             const SizedBox(height: 16),
             const _InfoBanner(
