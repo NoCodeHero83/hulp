@@ -6,6 +6,7 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
 import '/flutter_flow/form_field_controller.dart';
+import '/flutter_flow/tipo_documento.dart';
 import '/flutter_flow/upload_data.dart';
 import 'dart:ui';
 import '/custom_code/actions/index.dart' as actions;
@@ -869,12 +870,12 @@ class _Registro1WidgetState extends State<Registro1Widget> {
                                                   .dropdownTypeDocumentValueController ??=
                                               FormFieldController<String>(
                                             _model.dropdownTypeDocumentValue ??=
-                                                FFAppState()
+                                                normalizarTipoDocumento(FFAppState()
                                                     .registro
-                                                    .tipodocumento,
+                                                    .tipodocumento),
                                           ),
                                           options: [
-                                            'Cédula de ciudadana',
+                                            'Cédula de ciudadanía',
                                             'Cédula de extranjería',
                                             'Pasaporte',
                                             'NIT',
@@ -2302,7 +2303,7 @@ class _Registro1WidgetState extends State<Registro1Widget> {
                                       ..apellidos =
                                           _model.lastNameTextController.text
                                       ..tipodocumento =
-                                          _model.dropdownTypeDocumentValue
+                                        normalizarTipoDocumento(_model.dropdownTypeDocumentValue)
                                       ..numerodocumento = _model
                                           .inputnNumberDocumentTextController
                                           .text

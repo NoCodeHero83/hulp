@@ -47,26 +47,26 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
   // -- Validation -------------------------------------------------------------
 
   String? _validateCurrentPassword(String? value) {
-    if (value == null || value.isEmpty) return 'Ingresa tu contrasena actual';
+    if (value == null || value.isEmpty) return 'Ingresa tu contraseña actual';
     return null;
   }
 
   String? _validateNewPassword(String? value) {
-    if (value == null || value.isEmpty) return 'Ingresa la nueva contrasena';
-    if (value.length < 8) return 'Minimo 8 caracteres';
+    if (value == null || value.isEmpty) return 'Ingresa la nueva contraseña';
+    if (value.length < 8) return 'Mínimo 8 caracteres';
     if (!RegExp(r'[A-Z]').hasMatch(value))
-      return 'Debe contener al menos una mayuscula';
+      return 'Debe contener al menos una mayúscula';
     if (!RegExp(r'[0-9]').hasMatch(value))
-      return 'Debe contener al menos un numero';
+      return 'Debe contener al menos un número';
     if (value == _model.currentPasswordTextController!.text)
-      return 'La nueva contrasena debe ser diferente a la actual';
+      return 'La nueva contraseña debe ser diferente a la actual';
     return null;
   }
 
   String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) return 'Confirma la nueva contrasena';
+    if (value == null || value.isEmpty) return 'Confirma la nueva contraseña';
     if (value != _model.newPasswordTextController!.text)
-      return 'Las contrasenas no coinciden';
+      return 'Las contraseñas no coinciden';
     return null;
   }
 
@@ -86,7 +86,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
       );
 
       if (response.user == null) {
-        _showError('La contrasena actual es incorrecta');
+        _showError('La contraseña actual es incorrecta');
         return;
       }
 
@@ -99,17 +99,17 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
 
       // Step 3: Success
       if (mounted) {
-        _showSuccess('Contrasena actualizada exitosamente');
+        _showSuccess('Contraseña actualizada exitosamente');
         await Future.delayed(const Duration(seconds: 2));
         if (mounted) context.pop();
       }
     } on AuthException catch (e) {
       final msg = e.message.toLowerCase().contains('invalid')
-          ? 'La contrasena actual es incorrecta'
+          ? 'La contraseña actual es incorrecta'
           : 'Error: ${e.message}';
       _showError(msg);
     } catch (e) {
-      _showError('Ocurrio un error inesperado');
+      _showError('Ocurrió un error inesperado');
     } finally {
       if (mounted) safeSetState(() => _model.isLoading = false);
     }
@@ -173,7 +173,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
             },
           ),
           title: Text(
-            'Cambiar contrasena',
+            'Cambiar contraseña',
             maxLines: MediaQuery.textScalerOf(context).scale(20) > 20 ? 2 : 1,
             overflow: TextOverflow.ellipsis,
             style: FlutterFlowTheme.of(context).headlineMedium.override(
@@ -224,7 +224,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                                   const SizedBox(width: 12.0),
                                   Expanded(
                                     child: Text(
-                                      'Por seguridad, ingresa tu contrasena actual antes de establecer una nueva.',
+                                      'Por seguridad, ingresa tu contraseña actual antes de establecer una nueva.',
                                       style: FlutterFlowTheme.of(context)
                                           .bodyMedium
                                           .override(
@@ -245,7 +245,8 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                           // Current password
                           _buildPasswordField(
                             context,
-                            label: 'Contrasena actual',
+                            label: 'Contraseña actual',
+                            hintText: 'Ingresa tu contraseña actual',
                             controller: _model.currentPasswordTextController!,
                             focusNode: _model.currentPasswordFocusNode!,
                             isVisible: _model.currentPasswordVisibility,
@@ -265,7 +266,8 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                           // New password
                           _buildPasswordField(
                             context,
-                            label: 'Nueva contrasena',
+                            label: 'Nueva contraseña',
+                            hintText: 'Ingresa tu nueva contraseña',
                             controller: _model.newPasswordTextController!,
                             focusNode: _model.newPasswordFocusNode!,
                             isVisible: _model.newPasswordVisibility,
@@ -279,7 +281,8 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                           // Confirm password
                           _buildPasswordField(
                             context,
-                            label: 'Confirmar nueva contrasena',
+                            label: 'Confirmar nueva contraseña',
+                            hintText: 'Confirma tu nueva contraseña',
                             controller: _model.confirmPasswordTextController!,
                             focusNode: _model.confirmPasswordFocusNode!,
                             isVisible: _model.confirmPasswordVisibility,
@@ -300,7 +303,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                                 _model.isLoading ? null : () => _onSubmit(),
                             text: _model.isLoading
                                 ? 'Actualizando...'
-                                : 'Cambiar contrasena',
+                                : 'Cambiar contraseña',
                             options: FFButtonOptions(
                               width: MediaQuery.sizeOf(context).width * 1.0,
                               height: 52.0,
@@ -349,6 +352,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
   Widget _buildPasswordField(
     BuildContext context, {
     required String label,
+    required String hintText,
     required TextEditingController controller,
     required FocusNode focusNode,
     required bool isVisible,
@@ -377,6 +381,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
           autovalidateMode: AutovalidateMode.onUserInteraction,
           decoration: InputDecoration(
             isDense: true,
+            hintText: hintText,
             hintStyle: FlutterFlowTheme.of(context).labelMedium.override(
                   font: GoogleFonts.inter(),
                   color: FlutterFlowTheme.of(context).secondaryText,
@@ -449,15 +454,15 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Requisitos de la contrasena:',
+            Text('Requisitos de la contraseña:',
                 style: style.override(
                   font: GoogleFonts.inter(fontWeight: FontWeight.w600),
                   fontWeight: FontWeight.w600,
                 )),
             const SizedBox(height: 6.0),
-            Text('  \u2022  Minimo 8 caracteres', style: style),
-            Text('  \u2022  Al menos una letra mayuscula', style: style),
-            Text('  \u2022  Al menos un numero', style: style),
+            Text('  \u2022  Mínimo 8 caracteres', style: style),
+            Text('  \u2022  Al menos una letra mayúscula', style: style),
+            Text('  \u2022  Al menos un número', style: style),
           ],
         ),
       ),

@@ -9,6 +9,7 @@ import 'dart:ui';
 import '/custom_code/widgets/index.dart' as custom_widgets;
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
+import '/registro/hoja_vida_registro.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -30,8 +31,102 @@ class Registro2Widget extends StatefulWidget {
 
 class _Registro2WidgetState extends State<Registro2Widget> {
   late Registro2Model _model;
-
+  final _hojaVidaKey = GlobalKey();
+  String? _errorHojaVida;
+  bool _seleccionandoHojaVida = false;
   final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  Future<void> _seleccionarHojaVida() async {
+    setState(() => _seleccionandoHojaVida = true);
+    try {
+      final archivo = await HojaVidaRegistro.seleccionar();
+      if (!mounted || archivo == null) return;
+      setState(() {
+        FFAppState().registroHojaVida = archivo;
+        _errorHojaVida = null;
+      });
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _errorHojaVida = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _errorHojaVida = 'No se pudo leer el archivo. Intenta de nuevo.');
+      }
+    } finally {
+      if (mounted) setState(() => _seleccionandoHojaVida = false);
+    }
+  }
+
+  bool _validarHojaVida() {
+    if (FFAppState().registroHojaVida != null) return true;
+    setState(() => _errorHojaVida = 'Adjunta tu hoja de vida para continuar.');
+    final campo = _hojaVidaKey.currentContext;
+    if (campo != null) {
+      Scrollable.ensureVisible(campo,
+          duration: const Duration(milliseconds: 250), alignment: 0.15);
+    }
+    return false;
+  }
+
+  Widget _campoHojaVida(BuildContext context) {
+    final tema = FlutterFlowTheme.of(context);
+    final archivo = FFAppState().registroHojaVida;
+    return Padding(
+      key: _hojaVidaKey,
+      padding: const EdgeInsets.fromLTRB(10, 20, 10, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Hoja de vida *', style: tema.bodyMedium),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: _seleccionandoHojaVida ? null : _seleccionarHojaVida,
+            icon: Icon(archivo == null
+                ? Icons.upload_file_outlined
+                : Icons.file_present_outlined),
+            label: Text(
+                archivo == null ? 'Subir PDF o foto' : 'Reemplazar archivo'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 62),
+              backgroundColor: const Color(0xFFEFF6F1),
+              foregroundColor: tema.primary,
+              side: BorderSide(
+                  color: _errorHojaVida == null ? tema.alternate : tema.error),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          if (archivo != null)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(archivo.nombre,
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+                IconButton(
+                  tooltip: 'Quitar hoja de vida',
+                  onPressed: _seleccionandoHojaVida
+                      ? null
+                      : () => setState(() {
+                            FFAppState().registroHojaVida = null;
+                            _errorHojaVida = null;
+                          }),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          const SizedBox(height: 4),
+          Text(
+            _errorHojaVida ??
+                'Obligatoria · PDF, JPG, PNG o WebP · hasta 10 MB',
+            style: tema.bodySmall.copyWith(
+              color: _errorHojaVida == null ? tema.secondaryText : tema.error,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -347,6 +442,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                             ),
                           ),
                         ),
+                        _campoHojaVida(context),
                         Padding(
                           padding: EdgeInsetsDirectional.fromSTEB(
                               0.0, 28.0, 0.0, 0.0),
@@ -2130,6 +2226,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                       EdgeInsetsDirectional.fromSTEB(40.0, 20.0, 40.0, 36.0),
                   child: FFButtonWidget(
                     onPressed: () async {
+                      if (_seleccionandoHojaVida || !_validarHojaVida()) return;
                       if (((_model.siCertificacionValue == true) &&
                               (_model.certificacioness.isNotEmpty)) ||
                           (_model.noCertificacionValue == true)) {

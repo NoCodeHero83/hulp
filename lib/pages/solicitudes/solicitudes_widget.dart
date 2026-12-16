@@ -82,6 +82,329 @@ Widget _iconoTarjetaServicio(String? nombre) => Container(
       ),
     );
 
+class _PulsoEsqueleto extends StatefulWidget {
+  const _PulsoEsqueleto({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PulsoEsqueleto> createState() => _PulsoEsqueletoState();
+}
+
+class _PulsoEsqueletoState extends State<_PulsoEsqueleto>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animacion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _animacion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animacion,
+      builder: (context, child) => Opacity(
+        opacity: 0.55 + (_animacion.value * 0.3),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
+}
+
+class _BarraSolicitudesSkeleton extends StatelessWidget {
+  const _BarraSolicitudesSkeleton({
+    required this.width,
+    required this.height,
+    this.radius = 6,
+    this.color = HulpColors.border,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+class _SolicitudesSkeleton extends StatelessWidget {
+  const _SolicitudesSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return _PulsoEsqueleto(
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                16,
+                MediaQuery.paddingOf(context).top + 8,
+                16,
+                8,
+              ),
+              child: Row(
+                children: [
+                  const _BarraSolicitudesSkeleton(width: 72, height: 30),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        width: 142,
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: HulpColors.surface,
+                          border: Border.all(color: HulpColors.borderStrong),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: const [
+                            _BarraSolicitudesSkeleton(width: 66, height: 12),
+                            _BarraSolicitudesSkeleton(
+                              width: 26,
+                              height: 16,
+                              radius: 10,
+                              color: HulpColors.brandSoft,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 72,
+                    child: Column(
+                      children: const [
+                        _BarraSolicitudesSkeleton(
+                          width: 18,
+                          height: 20,
+                          radius: 4,
+                        ),
+                        SizedBox(height: 4),
+                        _BarraSolicitudesSkeleton(width: 48, height: 10),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                border: Border.all(color: HulpColors.borderStrong),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: List.generate(
+                  3,
+                  (index) => Expanded(
+                    child: Container(
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: index == 0
+                            ? HulpColors.brandSoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: _BarraSolicitudesSkeleton(
+                        width: index == 2 ? 62 : 58,
+                        height: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(16, 26, 16, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _BarraSolicitudesSkeleton(width: 178, height: 19),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: HulpColors.surface,
+                        border: Border.all(color: HulpColors.borderStrong),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(start: 15),
+                          child: _BarraSolicitudesSkeleton(
+                            width: 18,
+                            height: 18,
+                            radius: 9,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 88,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: HulpColors.surface,
+                      border: Border.all(color: HulpColors.borderStrong),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: const _BarraSolicitudesSkeleton(
+                      width: 52,
+                      height: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 17, 16, 24),
+                children: const [
+                  _TarjetaSolicitudSkeleton(),
+                  SizedBox(height: 10),
+                  _TarjetaSolicitudSkeleton(),
+                  SizedBox(height: 10),
+                  _TarjetaSolicitudSkeleton(),
+                  SizedBox(height: 10),
+                  _TarjetaSolicitudSkeleton(),
+                  SizedBox(height: 10),
+                  _TarjetaSolicitudSkeleton(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ListaSolicitudesSkeleton extends StatelessWidget {
+  const _ListaSolicitudesSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return _PulsoEsqueleto(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          children: const [
+            _TarjetaSolicitudSkeleton(),
+            SizedBox(height: 10),
+            _TarjetaSolicitudSkeleton(),
+            SizedBox(height: 10),
+            _TarjetaSolicitudSkeleton(),
+            SizedBox(height: 10),
+            _TarjetaSolicitudSkeleton(),
+            SizedBox(height: 10),
+            _TarjetaSolicitudSkeleton(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaSolicitudSkeleton extends StatelessWidget {
+  const _TarjetaSolicitudSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 1),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: HulpColors.surface,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: HulpColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: HulpColors.brandSoft,
+              borderRadius: BorderRadius.circular(11),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Container(width: 1, height: 48, color: HulpColors.border),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                _BarraSolicitudesSkeleton(width: 54, height: 12),
+                SizedBox(height: 5),
+                _BarraSolicitudesSkeleton(width: 114, height: 15),
+                SizedBox(height: 6),
+                _BarraSolicitudesSkeleton(width: 96, height: 11),
+                SizedBox(height: 4),
+                _BarraSolicitudesSkeleton(width: 66, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              _BarraSolicitudesSkeleton(
+                width: 68,
+                height: 22,
+                radius: 12,
+                color: HulpColors.brandSoft,
+              ),
+              SizedBox(height: 7),
+              _BarraSolicitudesSkeleton(width: 14, height: 14, radius: 4),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FiltrosSolicitudesProveedor {
   const _FiltrosSolicitudesProveedor({
     this.estado,
@@ -698,17 +1021,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                     builder: (context, snapshot) {
                       // Customize what your widget looks like when it's loading.
                       if (!snapshot.hasData) {
-                        return Center(
-                          child: SizedBox(
-                            width: 50.0,
-                            height: 50.0,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                FlutterFlowTheme.of(context).primary,
-                              ),
-                            ),
-                          ),
-                        );
+                        return const _SolicitudesSkeleton();
                       }
                       List<AppVersionRow> containerAppVersionRowList =
                           snapshot.data!;
@@ -735,19 +1048,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                 builder: (context, snapshot) {
                                   // Customize what your widget looks like when it's loading.
                                   if (!snapshot.hasData) {
-                                    return Center(
-                                      child: SizedBox(
-                                        width: 50.0,
-                                        height: 50.0,
-                                        child: CircularProgressIndicator(
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                            FlutterFlowTheme.of(context)
-                                                .primary,
-                                          ),
-                                        ),
-                                      ),
-                                    );
+                                    return const _SolicitudesSkeleton();
                                   }
                                   List<ProfesionalServiciosRow>
                                       containerProfesionalServiciosRowList =
@@ -774,20 +1075,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                       builder: (context, snapshot) {
                                         // Customize what your widget looks like when it's loading.
                                         if (!snapshot.hasData) {
-                                          return Center(
-                                            child: SizedBox(
-                                              width: 50.0,
-                                              height: 50.0,
-                                              child: CircularProgressIndicator(
-                                                valueColor:
-                                                    AlwaysStoppedAnimation<
-                                                        Color>(
-                                                  FlutterFlowTheme.of(context)
-                                                      .primary,
-                                                ),
-                                              ),
-                                            ),
-                                          );
+                                          return const _SolicitudesSkeleton();
                                         }
                                         List<SolicitudesServicioRow>
                                             containerSolicitudesServicioRowList =
@@ -820,22 +1108,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                   builder: (context, snapshot) {
                                                     // Customize what your widget looks like when it's loading.
                                                     if (!snapshot.hasData) {
-                                                      return Center(
-                                                        child: SizedBox(
-                                                          width: 50.0,
-                                                          height: 50.0,
-                                                          child:
-                                                              CircularProgressIndicator(
-                                                            valueColor:
-                                                                AlwaysStoppedAnimation<
-                                                                    Color>(
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .primary,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      );
+                                                      return const _SolicitudesSkeleton();
                                                     }
                                                     List<UsuariosRow>
                                                         containerUsuariosRowList =
@@ -911,21 +1184,23 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                 Expanded(
                                                                   child: Center(
                                                                     child:
-                                                                        _controlDisponibilidad(
-                                                                      containerUsuariosRow,
+                                                                        FittedBox(
+                                                                      fit: BoxFit
+                                                                          .scaleDown,
+                                                                      child:
+                                                                          _controlDisponibilidad(
+                                                                        containerUsuariosRow,
+                                                                      ),
                                                                     ),
                                                                   ),
                                                                 ),
                                                                 SizedBox(
-                                                                  width: 72.0,
+                                                                  width: 88.0,
                                                                   child: Align(
                                                                     alignment:
                                                                         AlignmentDirectional
                                                                             .centerEnd,
-                                                                    child: Row(
-                                                                      mainAxisSize:
-                                                                          MainAxisSize
-                                                                              .min,
+                                                                    child: Wrap(
                                                                       children: [
                                                                         Column(
                                                                           mainAxisSize:
@@ -1015,6 +1290,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                             ),
                                                                             Text(
                                                                               _model.notificationEnabled == true ? 'Activado' : 'Desactivado',
+                                                                              textAlign: TextAlign.center,
                                                                               style: FlutterFlowTheme.of(context).bodyMedium.override(
                                                                                     font: GoogleFonts.inter(
                                                                                       fontWeight: FlutterFlowTheme.of(context).bodyMedium.fontWeight,
@@ -1055,7 +1331,8 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                     solicitudesSnapshot
                                                                         .data!;
                                                                 final solicitudesEntrantes =
-                                                                    usaTransicionesSprint3 && !_ofertasValidadasEnServidor
+                                                                    usaTransicionesSprint3 &&
+                                                                            !_ofertasValidadasEnServidor
                                                                         ? {
                                                                             for (final solicitud
                                                                                 in porServicio)
@@ -1151,13 +1428,16 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                       return Column(
                                                                         children: [
                                                                           const ListaVaciaWidget(
-                                                                            texto: 'No se pudieron cargar las solicitudes entrantes.',
+                                                                            texto:
+                                                                                'No se pudieron cargar las solicitudes entrantes.',
                                                                           ),
                                                                           TextButton(
-                                                                            onPressed: () {
+                                                                            onPressed:
+                                                                                () {
                                                                               setState(() => _model.containerSupabaseStream4 = null);
                                                                             },
-                                                                            child: const Text('Reintentar'),
+                                                                            child:
+                                                                                const Text('Reintentar'),
                                                                           ),
                                                                         ],
                                                                       );
@@ -1165,33 +1445,22 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                     // Customize what your widget looks like when it's loading.
                                                                     if (!snapshot
                                                                         .hasData) {
-                                                                      return Center(
-                                                                        child:
-                                                                            SizedBox(
-                                                                          width:
-                                                                              50.0,
-                                                                          height:
-                                                                              50.0,
-                                                                          child:
-                                                                              CircularProgressIndicator(
-                                                                            valueColor:
-                                                                                AlwaysStoppedAnimation<Color>(
-                                                                              FlutterFlowTheme.of(context).primary,
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                      );
+                                                                      return const _ListaSolicitudesSkeleton();
                                                                     }
                                                                     final solicitudesPorServicio =
                                                                         snapshot
                                                                             .data!;
-                                                                    final solicitudesEntrantes =
-                                                                        usaTransicionesSprint3 && !_ofertasValidadasEnServidor
-                                                                            ? {
-                                                                                for (final solicitud in solicitudesPorServicio) solicitud.id: solicitud,
-                                                                                for (final solicitud in containerSolicitudesServicioRowList) solicitud.id: solicitud,
-                                                                              }.values
-                                                                            : solicitudesPorServicio;
+                                                                    final solicitudesEntrantes = usaTransicionesSprint3 &&
+                                                                            !_ofertasValidadasEnServidor
+                                                                        ? {
+                                                                            for (final solicitud
+                                                                                in solicitudesPorServicio)
+                                                                              solicitud.id: solicitud,
+                                                                            for (final solicitud
+                                                                                in containerSolicitudesServicioRowList)
+                                                                              solicitud.id: solicitud,
+                                                                          }.values
+                                                                        : solicitudesPorServicio;
                                                                     return Container(
                                                                       decoration:
                                                                           BoxDecoration(),
@@ -1970,56 +2239,6 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                                       fontStyle: FlutterFlowTheme.of(context).bodyMedium.fontStyle,
                                                                                                                     ),
                                                                                                               ),
-                                                                                                            ),
-                                                                                                          ),
-                                                                                                        ].divide(SizedBox(width: 8.0)),
-                                                                                                      ),
-                                                                                                    ),
-                                                                                                    Padding(
-                                                                                                      padding: EdgeInsets.all(8.0),
-                                                                                                      child: Row(
-                                                                                                        mainAxisSize: MainAxisSize.max,
-                                                                                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                                                                        children: [
-                                                                                                          Row(
-                                                                                                            mainAxisSize: MainAxisSize.min,
-                                                                                                            children: [
-                                                                                                              Icon(Icons.notes_outlined, size: 16.0, color: HulpColors.textSecondary),
-                                                                                                              SizedBox(width: 6.0),
-                                                                                                              Text(
-                                                                                                                'Info adicional',
-                                                                                                                style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                                                                                                      font: GoogleFonts.inter(
-                                                                                                                        fontWeight: FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                                                                        fontStyle: FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                                                                      ),
-                                                                                                                      color: FlutterFlowTheme.of(context).accent3,
-                                                                                                                      fontSize: 14.0,
-                                                                                                                      letterSpacing: 0.0,
-                                                                                                                      fontWeight: FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                                                                      fontStyle: FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                                                                    ),
-                                                                                                              ),
-                                                                                                            ],
-                                                                                                          ),
-                                                                                                          Flexible(
-                                                                                                            child: Text(
-                                                                                                              valueOrDefault<String>(
-                                                                                                                solicitudesAceptadasxItem.descripcion,
-                                                                                                                '-',
-                                                                                                              ),
-                                                                                                              textAlign: TextAlign.end,
-                                                                                                              style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                                                                                                    font: GoogleFonts.inter(
-                                                                                                                      fontWeight: FontWeight.w600,
-                                                                                                                      fontStyle: FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                                                                    ),
-                                                                                                                    color: FlutterFlowTheme.of(context).secondary,
-                                                                                                                    fontSize: 14.0,
-                                                                                                                    letterSpacing: 0.0,
-                                                                                                                    fontWeight: FontWeight.w600,
-                                                                                                                    fontStyle: FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                                                                  ),
                                                                                                             ),
                                                                                                           ),
                                                                                                         ].divide(SizedBox(width: 8.0)),

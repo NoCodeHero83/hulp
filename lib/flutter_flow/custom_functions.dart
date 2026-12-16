@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '/flutter_flow/contacto_chat.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -80,29 +81,7 @@ String obtenerNroLiteral(int numero) {
   }
 }
 
-bool verifyUrlPhoneEmail(String input) {
-  final normalized = input.trim();
-
-  // Regex para email (estricto)
-  final emailRegex = RegExp(
-    r'\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b',
-  );
-
-  // Regex para teléfono (acepta +, paréntesis, guiones, espacios)
-  final phoneRegex = RegExp(
-    r'(\+?\(?\d{1,4}\)?[\s\-\.]*)?(\d{2,4}[\s\-\.]*){2,4}',
-  );
-
-  // Regex para URL más precisa (debe tener al menos un punto con dominio)
-  final urlRegex = RegExp(
-    r'\b((https?:\/\/)?([a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,})(\/[^\s]*)?\b',
-  );
-
-  // Retornar si hay coincidencia válida
-  return emailRegex.hasMatch(normalized) ||
-      phoneRegex.hasMatch(normalized) ||
-      urlRegex.hasMatch(normalized);
-}
+bool verifyUrlPhoneEmail(String input) => contieneDatosContacto(input);
 
 int stringToIngeter(String texto) {
   // convertir texto a entero

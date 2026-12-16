@@ -9,6 +9,7 @@ import '/flutter_flow/flutter_flow_widgets.dart';
 import '/flutter_flow/form_field_controller.dart';
 import '/flutter_flow/hulp_colors.dart';
 import '/flutter_flow/hulp_text_styles.dart';
+import '/flutter_flow/tipo_documento.dart';
 import '/index.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -328,24 +329,26 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
                                               .tipoDocumentoValueController ??=
                                           FormFieldController<String>(
                                         _model.tipoDocumentoValue ??=
-                                            columnUsuariosRow?.tipoDocumento,
+                                            normalizarTipoDocumento(columnUsuariosRow?.tipoDocumento),
                                       ),
                                       options: const [
-                                        'Cédula de ciudadana',
+                                        'Cédula de ciudadanía',
                                         'Cédula de extranjería',
+                                        'Pasaporte',
                                         'NIT',
                                         'PPT',
                                       ],
                                       optionLabels: const [
                                         'Cédula de ciudadanía',
                                         'Cédula de extranjería',
+                                        'Pasaporte',
                                         'NIT',
                                         'PPT',
                                       ],
                                       onChanged: (val) => safeSetState(() =>
                                           _model.tipoDocumentoValue = val),
-                                      hintText:
-                                          columnUsuariosRow?.tipoDocumento,
+                                      hintText: normalizarTipoDocumento(
+                                          columnUsuariosRow?.tipoDocumento),
                                       height: 50,
                                       selectedMaxLines: 2,
                                     ),
@@ -528,7 +531,7 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
                                             'apellidos': _model
                                                 .apellidoTextController.text,
                                             'tipo_documento':
-                                                _model.tipoDocumentoValue,
+                                                normalizarTipoDocumento(_model.tipoDocumentoValue),
                                             'numero_documento': _model
                                                 .numeroDocumentoTextController
                                                 .text,
@@ -578,7 +581,7 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
               wrapWithModel(
                 model: _model.menModel,
                 updateCallback: () => safeSetState(() {}),
-                child: const MenWidget(index: 1),
+                child: const MenWidget(index: 3),
               ),
           ],
         ),
