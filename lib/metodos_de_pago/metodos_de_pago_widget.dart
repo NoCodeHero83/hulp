@@ -1,4 +1,7 @@
 import '/components/encabezado_principal_widget.dart';
+import '/components/menu_bar_widget.dart';
+import '/components/metodo_pago_predeterminado_widget.dart';
+import '/backend/metodo_pago_predeterminado.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/index.dart';
@@ -30,8 +33,17 @@ class MetodosDePagoWidget extends StatefulWidget {
 
 class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
   late MetodosDePagoModel _model;
+  late Future<MetodoPagoPredeterminado?> _predeterminado =
+      MetodoPagoPredeterminado.consultar();
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void _refrescarPredeterminado() {
+    if (!mounted) return;
+    setState(() {
+      _predeterminado = MetodoPagoPredeterminado.consultar();
+    });
+  }
 
   @override
   void initState() {
@@ -64,6 +76,7 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
           titulo: 'Métodos de pago',
           alVolver: context.safePop,
         ),
+        bottomNavigationBar: const MenuBarWidget(index: 3),
         body: SafeArea(
           top: true,
           child: Container(
@@ -74,7 +87,7 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(0.0, 8.0, 0.0, 0.0),
                   child: Text(
-                    'Configure un metodo de pago',
+                    'Configure un método de pago',
                     style: FlutterFlowTheme.of(context).bodyMedium.override(
                           font: GoogleFonts.inter(
                             fontWeight: FlutterFlowTheme.of(context)
@@ -102,7 +115,7 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                     hoverColor: Colors.transparent,
                     highlightColor: Colors.transparent,
                     onTap: () async {
-                      context.pushNamed(
+                      await context.pushNamed(
                         MistarjetasWidget.routeName,
                         extra: <String, dynamic>{
                           '__transition_info__': TransitionInfo(
@@ -112,10 +125,11 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                           ),
                         },
                       );
+                      _refrescarPredeterminado();
                     },
                     child: Container(
                       width: MediaQuery.sizeOf(context).width * 1.0,
-                      height: 60.0,
+                      constraints: const BoxConstraints(minHeight: 60),
                       decoration: BoxDecoration(
                         color: FlutterFlowTheme.of(context).secondaryBackground,
                         borderRadius: BorderRadius.circular(20.0),
@@ -135,7 +149,7 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                             ),
                             Expanded(
                               child: Text(
-                                'Credito o debito (Con CVV)',
+                                'Crédito o débito (Con CVV)',
                                 style: FlutterFlowTheme.of(context)
                                     .bodyMedium
                                     .override(
@@ -157,6 +171,8 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                                     ),
                               ),
                             ),
+                            InsigniaMetodoPredeterminado(
+                                predeterminado: _predeterminado, tipo: 'CARD'),
                             Icon(
                               Icons.chevron_right,
                               color: FlutterFlowTheme.of(context).primaryText,
@@ -176,11 +192,12 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                     hoverColor: Colors.transparent,
                     highlightColor: Colors.transparent,
                     onTap: () async {
-                      context.pushNamed(NequiRegistroWidget.routeName);
+                      await context.pushNamed(NequiRegistroWidget.routeName);
+                      _refrescarPredeterminado();
                     },
                     child: Container(
                       width: MediaQuery.sizeOf(context).width * 1.0,
-                      height: 60.0,
+                      constraints: const BoxConstraints(minHeight: 60),
                       decoration: BoxDecoration(
                         color: FlutterFlowTheme.of(context).secondaryBackground,
                         borderRadius: BorderRadius.circular(20.0),
@@ -222,6 +239,8 @@ class _MetodosDePagoWidgetState extends State<MetodosDePagoWidget> {
                                     ),
                               ),
                             ),
+                            InsigniaMetodoPredeterminado(
+                                predeterminado: _predeterminado, tipo: 'NEQUI'),
                             Icon(
                               Icons.chevron_right,
                               color: FlutterFlowTheme.of(context).primaryText,

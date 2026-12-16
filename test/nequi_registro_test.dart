@@ -7,17 +7,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:hulp/app_state.dart';
 import 'package:hulp/auth/supabase_auth/supabase_user_provider.dart';
 import 'package:hulp/custom_code/widgets/nequi_verification_button.dart';
 import 'package:hulp/flutter_flow/flutter_flow_widgets.dart';
+import 'package:hulp/metodos_de_pago/metodos_de_pago_widget.dart';
 import 'package:hulp/nequi_registro/nequi_registro_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var metodos = <Map<String, dynamic>>[];
   var fallarConsulta = false;
+  Map<String, dynamic>? predeterminado;
+  var cambiosPredeterminado = 0;
+  var desvinculaciones = 0;
+  var fallarDesvinculacion = false;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -26,6 +33,39 @@ void main() {
       anonKey: 'test-key',
       debug: false,
       httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/rpc/desvincular_nequi')) {
+          expect(request.method, 'POST');
+          expect(jsonDecode(request.body), {'p_id': 'nequi-activo'});
+          desvinculaciones++;
+          if (!fallarDesvinculacion) {
+            metodos.single['estado'] = 'Desvinculado';
+            predeterminado = null;
+          }
+          return http.Response(
+            fallarDesvinculacion ? '{"message":"No disponible"}' : 'null',
+            fallarDesvinculacion ? 500 : 200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/rpc/metodo_pago_predeterminado_v1')) {
+          expect(request.method, 'GET');
+          return http.Response(
+            jsonEncode([if (predeterminado != null) predeterminado]),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path
+            .endsWith('/rpc/establecer_metodo_pago_predeterminado')) {
+          expect(jsonDecode(request.body),
+              {'p_id': 'nequi-activo', 'p_tipo': 'NEQUI'});
+          cambiosPredeterminado++;
+          predeterminado = {'id': 'nequi-activo', 'tipo': 'NEQUI'};
+          return http.Response('null', 200,
+              request: request, headers: {'content-type': 'application/json'});
+        }
         expect(request.method, 'GET');
         expect(request.url.path, '/rest/v1/metodos_pago');
         expect(request.url.queryParameters['usuario_id'], 'eq.cliente-prueba');
@@ -46,6 +86,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     metodos = [];
     fallarConsulta = false;
+    predeterminado = null;
+    cambiosPredeterminado = 0;
+    desvinculaciones = 0;
+    fallarDesvinculacion = false;
     currentUser = HulpSupabaseUser(const User(
       id: 'cliente-prueba',
       appMetadata: {},
@@ -84,11 +128,13 @@ void main() {
       {'estado': 'Inactivo', 'es_predeterminado': true},
       {'estado': 'Activo', 'numero_telefono': '399 111 1111'},
       {
+        'id': 'nequi-activo',
         'estado': 'Active',
         'numero_telefono': '+57 399 111 1234',
         'es_predeterminado': true,
       },
     ];
+    predeterminado = {'id': 'nequi-activo', 'tipo': 'NEQUI'};
     await http.runWithClient(() async {
       await montar(tester);
       await tester.pumpAndSettle();
@@ -96,8 +142,125 @@ void main() {
       expect(find.text('+57 ••• ••• 1234'), findsOneWidget);
       expect(find.text('+57 399 111 1234'), findsNothing);
       expect(find.text('Predeterminado'), findsOneWidget);
+      expect(find.text('Usar como predeterminado'), findsNothing);
       expect(find.byType(NequiVerificationButton), findsNothing);
     }, () => MockClient((_) => throw StateError('No debe consultar Wompi')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('permite seleccionar Nequi cuando la tarjeta es el método actual',
+      (tester) async {
+    metodos = [
+      {'id': 'nequi-activo', 'estado': 'Activo', 'es_predeterminado': false},
+    ];
+    predeterminado = {'id': 'tarjeta-activa', 'tipo': 'CARD'};
+    await montar(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Predeterminado'), findsNothing);
+    await tester.tap(find.text('Usar como predeterminado'));
+    await tester.pumpAndSettle();
+    expect(cambiosPredeterminado, 1);
+    expect(find.text('Método predeterminado actualizado.'), findsOneWidget);
+    expect(find.text('Usar como predeterminado'), findsNothing);
+    expect(find.text('Predeterminado'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'pide confirmar antes de desvincular y muestra cómo volver a vincular',
+      (tester) async {
+    metodos = [
+      {
+        'id': 'nequi-activo',
+        'estado': 'Activo',
+        'numero_telefono': '3000001111'
+      },
+    ];
+    predeterminado = {'id': 'nequi-activo', 'tipo': 'NEQUI'};
+    await tester.binding.setSurfaceSize(const Size(320, 650));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await http.runWithClient(
+      () async {
+        await montar(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Desvincular Nequi'));
+        await tester.pumpAndSettle();
+        final dialogo = find.byType(Dialog);
+        expect(find.text('¿Desvincular Nequi?'), findsOneWidget);
+        expect(
+          find.descendant(of: dialogo, matching: find.text('+57 ••• ••• 1111')),
+          findsOneWidget,
+        );
+        expect(find.text('3000001111'), findsNothing);
+        expect(
+          tester.getCenter(find.text('Cancelar')).dy,
+          tester.getCenter(find.text('Desvincular')).dy,
+        );
+
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
+        expect(desvinculaciones, 0);
+        expect(find.text('Nequi vinculado'), findsOneWidget);
+
+        await tester.tap(find.text('Desvincular Nequi'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Desvincular'));
+        await tester.pumpAndSettle();
+        expect(desvinculaciones, 1);
+        expect(find.text('Nequi desvinculado de Hulp.'), findsOneWidget);
+        expect(find.text('Nequi vinculado'), findsNothing);
+        expect(find.byType(NequiVerificationButton), findsOneWidget);
+      },
+      () => MockClient((_) async => http.Response(
+            '{"data":{"presigned_acceptance":{"acceptance_token":"aceptacion"},'
+            '"presigned_personal_data_auth":{"acceptance_token":"autorizacion"}}}',
+            200,
+          )),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('conserva el vínculo y permite reintentar si falla el servidor',
+      (tester) async {
+    metodos = [
+      {'id': 'nequi-activo', 'estado': 'Activo', 'ultimos_cuatro': '1111'},
+    ];
+    fallarDesvinculacion = true;
+    await montar(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desvincular Nequi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desvincular'));
+    await tester.pumpAndSettle();
+
+    expect(desvinculaciones, 1);
+    expect(
+        find.text('No pudimos desvincular Nequi. Reintenta.'), findsOneWidget);
+    expect(find.text('Nequi vinculado'), findsOneWidget);
+    expect(find.text('Desvincular Nequi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'la lista muestra una sola insignia en el método que usa el cobro',
+      (tester) async {
+    predeterminado = {'id': 'tarjeta-activa', 'tipo': 'CARD'};
+    await tester.pumpWidget(ChangeNotifierProvider<FFAppState>.value(
+      value: FFAppState(),
+      child: const MaterialApp(home: MetodosDePagoWidget()),
+    ));
+    await tester.pumpAndSettle();
+    final fila = find
+        .ancestor(
+          of: find.text('Crédito o débito (Con CVV)'),
+          matching: find.byType(Row),
+        )
+        .first;
+    expect(find.text('Predeterminado'), findsOneWidget);
+    expect(find.text('Configure un método de pago'), findsOneWidget);
+    expect(find.descendant(of: fila, matching: find.text('Predeterminado')),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -111,7 +274,7 @@ void main() {
 
     fallarConsulta = false;
     metodos = [
-      {'estado': 'Activo'}
+      {'id': 'nequi-activo', 'estado': 'Activo'}
     ];
     await tester.tap(find.text('Reintentar'));
     await tester.pumpAndSettle();

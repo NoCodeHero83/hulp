@@ -13,12 +13,12 @@ import '/components/agregar_direccion_agenda_page.dart';
 import '/components/direcciones_agenda_estilo.dart';
 import '/components/selector_direcciones_agenda.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
-import '/auth/supabase_auth/auth_util.dart';
 import '/metodos_de_pago/metodos_de_pago_widget.dart';
 import '/components/menu_bar_widget.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'booking_success_page.dart';
 import 'booking_args_store.dart';
+import 'forma_pago_reserva_page.dart';
 
 // ── Tokens de color (SPEC §1.1) ───────────────────────────────────────────────
 const _kButton = HulpColors.brand;
@@ -65,6 +65,7 @@ class ServiceBookingFormPage extends StatefulWidget {
 
 class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
   ServiciosRow? _servicio;
+  FormaPagoReserva _formaPago = FormaPagoReserva.app;
 
   DateTime? _selectedDate;
   String? _selectedTimeChip;
@@ -192,7 +193,7 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
   }
 
   // ── Submit ────────────────────────────────────────────────────────────────
-  Future<void> _onAgendar() async {
+  Future<void> _elegirFormaPago() async {
     if (!_validate()) {
       setState(() {});
       return;
@@ -214,6 +215,22 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
       );
       return;
     }
+    FocusScope.of(context).unfocus();
+    final forma = await Navigator.of(context).push<FormaPagoReserva>(
+      MaterialPageRoute(
+        builder: (_) => FormaPagoReservaPage(
+          servicio: _serviceName,
+          precio: _servicio!.precio,
+          inicial: _formaPago,
+        ),
+      ),
+    );
+    if (!mounted || forma == null) return;
+    _formaPago = forma;
+    await _onAgendar(forma);
+  }
+
+  Future<void> _onAgendar(FormaPagoReserva forma) async {
     setState(() => _isSubmitting = true);
 
     // La libreta puede cambiar desde Admin mientras este formulario está abierto.
@@ -238,36 +255,6 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
       return;
     }
 
-    // Validar que el usuario tenga un método de pago antes de crear la solicitud.
-    // El cobro se realiza al finalizar el servicio, así que debe existir un método
-    // de pago asociado (tarjeta o Nequi/Daviplata/Bancolombia).
-    try {
-      final tieneMetodo = await _tieneMetodoPago();
-      if (!mounted) return;
-      if (!tieneMetodo) {
-        setState(() => _isSubmitting = false);
-        await _promptAgregarMetodoPago();
-        return;
-      }
-    } catch (e) {
-      debugPrint('🔴 verificación método de pago error: $e');
-      if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'No se pudo verificar tu método de pago. Intenta de nuevo.',
-            style: GoogleFonts.inter(fontSize: 14, color: Colors.white),
-          ),
-          backgroundColor: _kError,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
-      return;
-    }
-
     try {
       final direccion = _addressCtrl.text.trim();
       final complemento = _direccionElegida!.complementoYReferencia;
@@ -275,35 +262,26 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
 
       final horaStr = '${_selectedTimeChip!}:00';
 
-      final row = await SolicitudesServicioTable().insert({
-        'usuario_id': currentUserUid,
-        'servicio_id': _servicio?.id,
-        'servicio_nombre': _serviceName.isEmpty ? null : _serviceName,
-        'descripcion': _serviceDesc.isEmpty ? null : _serviceDesc,
-        'precio': _servicio?.precio ?? 0.0,
-        // `ticket` se omite a propósito: lo autogenera la secuencia `ticket_seq`
-        // (DEFAULT de la columna en la BD). Estos campos se envían explícitos
-        // para dejar claro el contrato (origen, estado de pago y desglose de
-        // precio), igual que el insert del panel admin.
-        'precio_base': _servicio?.precio ?? 0.0,
-        'precio_adicionales': 0.0,
-        if (SupaFlow.finanzasV1Habilitadas)
-          'notas_cliente': _notasCtrl.text.trim(),
+      final respuesta =
+          await SupaFlow.client.functions.invoke('reservar-servicio', body: {
+        'servicio_id': _servicio!.id,
+        'precio': _servicio!.precio,
+        'notas_cliente': _notasCtrl.text.trim(),
         'fecha': _selectedDate!.toIso8601String().split('T').first,
         'hora': horaStr,
         ..._direccionElegida!.datosSolicitud(ciudad: nombreCiudad),
-        'estado': 'entrantes',
-        'estado_pago': 'pendiente',
-        'tipo': 'app',
+        'forma_pago': forma.name,
       });
+      final reserva = respuesta.data as Map<String, dynamic>;
 
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
       // Número de solicitud: ticket si existe, si no fragmento del UUID
-      final solicitudId = row.ticket != null
-          ? '#${row.ticket}'
-          : '#${row.id.substring(0, 6).toUpperCase()}';
+      final ticket = reserva['ticket'];
+      final solicitudId = ticket != null
+          ? '#$ticket'
+          : '#${(reserva['id'] as String).substring(0, 6).toUpperCase()}';
 
       BookingArgsStore.set(BookingSuccessArgsData(
         solicitudId: solicitudId,
@@ -316,18 +294,27 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
         ciudad: nombreCiudad,
         direccion: direccion,
         complemento: complemento.isEmpty ? null : complemento,
+        pagoDirecto: forma == FormaPagoReserva.directo,
       ));
       context.pushNamed(BookingSuccessPage.routeName);
     } catch (e) {
-      // El tipo y el toString de PostgrestException incluyen code/message/details/hint,
-      // útiles para diagnosticar el fallo del insert.
       debugPrint('🔴 _onAgendar error (${e.runtimeType}): $e');
       if (!mounted) return;
       setState(() => _isSubmitting = false);
+      final detalles = e is FunctionException ? e.details : null;
+      if (detalles is Map && detalles['code'] == 'PT422') {
+        await _promptConfigurarMetodoPago();
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'No se pudo agendar el servicio. Intenta de nuevo.',
+            e is FunctionException &&
+                    e.status == 409 &&
+                    detalles is Map &&
+                    detalles['message'] is String
+                ? detalles['message'] as String
+                : 'No se pudo agendar el servicio. Intenta de nuevo.',
             style: GoogleFonts.inter(fontSize: 14, color: Colors.white),
           ),
           backgroundColor: _kError,
@@ -339,25 +326,10 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
     }
   }
 
-  /// True si el usuario tiene al menos un método de pago utilizable:
-  /// una tarjeta activa o un método alternativo (Nequi/Daviplata/Bancolombia) activo.
-  Future<bool> _tieneMetodoPago() async {
-    final tarjetas = await TarjetasGuardadasTable().queryRows(
-      queryFn: (q) => q.eq('usuario_id', currentUserUid),
-    );
-    if (tarjetas.any((t) => t.activa == true)) return true;
-    final metodos = await MetodosPagoTable().queryRows(
-      queryFn: (q) => q.eq('usuario_id', currentUserUid),
-    );
-    return metodos.any((m) =>
-        m.estado.toLowerCase() == 'activo' ||
-        m.estado.toLowerCase() == 'active');
-  }
-
   /// Informa que falta un método de pago y, si el usuario acepta, lo lleva a la
   /// pantalla de métodos de pago. Se usa `pushNamed` (no `go`) para preservar el
   /// estado de este formulario: al volver, el usuario presiona "Agendar" de nuevo.
-  Future<void> _promptAgregarMetodoPago() async {
+  Future<void> _promptConfigurarMetodoPago() async {
     final ir = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -368,8 +340,8 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
               fontWeight: FontWeight.w600, color: _kTextPrimary),
         ),
         content: Text(
-          'Para agendar un servicio necesitas un método de pago asociado. '
-          'El cobro se realiza únicamente al finalizar el servicio.',
+          'Para pagar por el app necesitas un método predeterminado activo. '
+          'El cobro se realiza al finalizar el servicio.',
           style: GoogleFonts.inter(fontSize: 14, color: _kTextSecondary),
         ),
         actions: [
@@ -380,7 +352,7 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Agregar método',
+            child: Text('Ir a métodos de pago',
                 style: GoogleFonts.inter(
                     color: _kButton, fontWeight: FontWeight.w600)),
           ),
@@ -389,12 +361,10 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
     );
     if (ir == true && mounted) {
       FlujoMetodoPago.desdeAgendamiento = true;
-      await context.pushNamed(MetodosDePagoWidget.routeName);
-      FlujoMetodoPago.desdeAgendamiento = false;
-      // Al volver puede que ya tenga tarjeta: se reintenta el agendamiento en
-      // vez de obligarle a pulsar «Agendar» otra vez sin explicación.
-      if (mounted && await _tieneMetodoPago()) {
-        await _onAgendar();
+      try {
+        await context.pushNamed(MetodosDePagoWidget.routeName);
+      } finally {
+        FlujoMetodoPago.desdeAgendamiento = false;
       }
     }
   }
@@ -572,11 +542,11 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
                     border: OutlineInputBorder())),
             const SizedBox(height: 24),
 
-            // Botón Agendar
+            // Continuar a la elección de forma de pago.
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _onAgendar,
+                onPressed: _isSubmitting ? null : _elegirFormaPago,
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(0, 56),
                   backgroundColor: _kButton,
@@ -596,7 +566,7 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
                         ),
                       )
                     : Text(
-                        'Agendar',
+                        'Continuar',
                         style: HulpTextStyles.primaryAction
                             .copyWith(color: Colors.white),
                       ),

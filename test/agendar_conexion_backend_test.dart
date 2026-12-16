@@ -33,11 +33,8 @@ void main() {
     await FFDevEnvironmentValues().initialize();
 
     final datos = {
-      'usuario_id': 'cliente-prueba',
       'servicio_id': 'servicio-prueba',
       'precio': 10000,
-      'precio_base': 10000,
-      'precio_adicionales': 0,
       'notas_cliente': 'Preguntar al portero',
       'fecha': '2026-11-16',
       'hora': '15:00:00',
@@ -46,23 +43,16 @@ void main() {
       'ciudad_id': 'bogota-prueba',
       'latitud': null,
       'longitud': null,
-      'estado': 'entrantes',
-      'estado_pago': 'pendiente',
-      'tipo': 'app',
+      'forma_pago': 'directo',
     };
     var peticiones = 0;
     final transporte = MockClient((request) async {
       peticiones++;
-      expect(request.method, 'POST');
+      expect(request.method.toUpperCase(), 'POST');
       expect(request.url.host, 'ptafsiwlhxomgqmdmidf.supabase.co');
-      expect(request.url.path, '/functions/v1/solicitudes-finanzas');
+      expect(request.url.path, '/functions/v1/reservar-servicio');
       final body = jsonDecode(request.body) as Map;
-      expect(body['accion'], 'rest');
-      expect(body['tabla'], 'solicitudes_servicio');
-      expect(body['metodo'], 'POST');
-      expect(body['body'], datos);
-      expect(Uri.splitQueryString(body['query'])['select'], '*');
-      expect(body['headers']['accept'], 'application/vnd.pgrst.object+json');
+      expect(body, datos);
       return http.Response(
         jsonEncode({...datos, 'id': 'solicitud-prueba', 'ticket': 1095}),
         201,
@@ -73,9 +63,12 @@ void main() {
     await http.runWithClient(() => SupaFlow.initialize(), () => transporte);
     addTearDown(() => Supabase.instance.dispose());
 
-    final row = await SolicitudesServicioTable().insert(datos);
+    final respuesta = await SupaFlow.client.functions
+        .invoke('reservar-servicio', body: datos);
+    final row = respuesta.data as Map;
     expect(peticiones, 1);
-    expect(row.id, 'solicitud-prueba');
-    expect(row.ticket, 1095);
+    expect(row['id'], 'solicitud-prueba');
+    expect(row['ticket'], 1095);
+    expect(row['forma_pago'], 'directo');
   });
 }

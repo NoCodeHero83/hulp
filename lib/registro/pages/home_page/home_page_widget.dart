@@ -1,19 +1,20 @@
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/cuadricula_categorias_widget.dart';
-import '/components/encabezado_principal_widget.dart';
 import '/components/menu_bar_widget.dart';
 import '/components/nueva_version_widget.dart';
+import '/flutter_flow/hulp_colors.dart';
+import '/flutter_flow/hulp_text_styles.dart';
 import '/registro/completar_datos/completar_datos_page.dart';
-import '/flutter_flow/flutter_flow_theme.dart';
+import '/registro/pages/service_booking/booking_args_store.dart';
+import '/registro/pages/service_booking/service_booking_form_page.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/index.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '/flutter_flow/hulp_text_styles.dart';
+import 'inicio_destacados.dart';
+import 'inicio_encabezado.dart';
 import 'home_page_model.dart';
 export 'home_page_model.dart';
 
@@ -29,6 +30,8 @@ class HomePageWidget extends StatefulWidget {
 
 class _HomePageWidgetState extends State<HomePageWidget> {
   late HomePageModel _model;
+  late Future<List<ServiciosRow>> _serviciosDestacados;
+  bool _navegandoAgenda = false;
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -36,6 +39,7 @@ class _HomePageWidgetState extends State<HomePageWidget> {
   void initState() {
     super.initState();
     _model = createModel(context, () => HomePageModel());
+    _serviciosDestacados = _consultarDestacados();
 
     // On page load action.
     SchedulerBinding.instance.addPostFrameCallback((_) async {
@@ -114,7 +118,6 @@ class _HomePageWidgetState extends State<HomePageWidget> {
       }
     });
 
-    _model.textController ??= TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
@@ -125,670 +128,147 @@ class _HomePageWidgetState extends State<HomePageWidget> {
     super.dispose();
   }
 
-  Widget _accionNotificaciones(BuildContext context) {
-    final activado = _model.notificationEnabled;
-    const color = EncabezadoPrincipalWidget.colorTexto;
-    return Semantics(
-      button: true,
-      toggled: activado,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () async {
-          if (activado) {
-            await actions.toggleNotification(false);
-          } else {
-            await actions.assignUserTags(currentUserUid);
-          }
-          if (!context.mounted) return;
-          safeSetState(() => _model.notificationEnabled = !activado);
-          final tema = FlutterFlowTheme.of(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                activado
-                    ? 'Notificaciones desactivadas, ya no recibirás notificaciones'
-                    : 'Notificaciones activadas, recibirás notificaciones',
-                style: tema.labelMedium.override(
-                  font: GoogleFonts.inter(
-                    fontWeight: tema.labelMedium.fontWeight,
-                    fontStyle: tema.labelMedium.fontStyle,
-                  ),
-                  color: tema.primaryBackground,
-                  letterSpacing: 0,
-                ),
-              ),
-              duration: const Duration(seconds: 4),
-              backgroundColor: tema.primary,
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                activado
-                    ? Icons.notifications_none_outlined
-                    : Icons.notifications_off_outlined,
-                color: color,
-                size: 24,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                activado ? 'Activado' : 'Desactivado',
-                style: GoogleFonts.inter(fontSize: 12, color: color),
-              ),
-            ],
-          ),
+  Future<List<ServiciosRow>> _consultarDestacados() =>
+      ServiciosTable().queryRows(
+        queryFn: (q) => q.eq('estado', 'activo').eq('destacado', true),
+      );
+
+  void _abrirBusqueda() {
+    context.pushNamed(
+      BusquedasWidget.routeName,
+      extra: <String, dynamic>{
+        '__transition_info__': const TransitionInfo(
+          hasTransition: true,
+          transitionType: PageTransitionType.fade,
+          duration: Duration.zero,
         ),
+      },
+    );
+  }
+
+  Future<void> _alternarNotificaciones() async {
+    final activado = _model.notificationEnabled;
+    if (activado) {
+      await actions.toggleNotification(false);
+    } else {
+      await actions.assignUserTags(currentUserUid);
+    }
+    if (!mounted) return;
+    safeSetState(() => _model.notificationEnabled = !activado);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          activado
+              ? 'Notificaciones desactivadas, ya no recibirás notificaciones'
+              : 'Notificaciones activadas, recibirás notificaciones',
+          style: const TextStyle(color: Colors.white),
+        ),
+        duration: const Duration(seconds: 4),
+        backgroundColor: HulpColors.brand,
       ),
     );
   }
 
+  void _abrirDetalle(ServiciosRow servicio) {
+    context.pushNamed(
+      DetallesWidget.routeName,
+      queryParameters: {
+        'servicioId': serializeParam(servicio.id, ParamType.String),
+      }.withoutNulls,
+    );
+  }
+
+  Future<void> _agendar(ServiciosRow servicio) async {
+    if (_navegandoAgenda) return;
+    _navegandoAgenda = true;
+    ServiceStore.set(servicio);
+    try {
+      if (loggedIn) {
+        await context.pushNamed(ServiceBookingFormPage.routeName);
+      } else {
+        await context.pushNamed(
+          LoginWidget.routeName,
+          extra: <String, dynamic>{
+            '__transition_info__': const TransitionInfo(
+              hasTransition: true,
+              transitionType: PageTransitionType.fade,
+              duration: Duration(milliseconds: 500),
+            ),
+          },
+        );
+        if (mounted && !loggedIn) ServiceStore.limpiar();
+      }
+    } finally {
+      _navegandoAgenda = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) => GestureDetector(
-        onTap: () {
-          FocusScope.of(context).unfocus();
-          FocusManager.instance.primaryFocus?.unfocus();
-        },
-        child: Scaffold(
-          key: scaffoldKey,
-          // El teclado se superpone en vez de encoger la pantalla: si no,
-          // el menu inferior sube y queda pegado sobre las teclas.
-          resizeToAvoidBottomInset: false,
-          backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
-          appBar: EncabezadoPrincipalWidget(
-            titulo: 'Hulp',
-            accion: _accionNotificaciones(context),
-          ),
-          body: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.max,
+    final ancho = MediaQuery.sizeOf(context).width;
+    final escala = MediaQuery.textScalerOf(context).scale(14);
+    return Scaffold(
+      key: scaffoldKey,
+      resizeToAvoidBottomInset: false,
+      backgroundColor: HulpColors.background,
+      appBar: InicioEncabezado(
+        onSearch: _abrirBusqueda,
+        onNotifications: _alternarNotificaciones,
+        notificationsEnabled: _model.notificationEnabled,
+        twoRows: ancho < 360 || escala > 20,
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                InicioDestacados(
+                  servicios: _serviciosDestacados,
+                  onOpen: _abrirDetalle,
+                  onBook: _agendar,
+                  onRetry: () => safeSetState(
+                    () => _serviciosDestacados = _consultarDestacados(),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 9, 16, 0),
+                  child: Row(
                     children: [
-                      Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                            20.0, 20.0, 20.0, 0.0),
-                        child: Container(
-                          width: MediaQuery.sizeOf(context).width * 1.0,
-                          child: TextFormField(
-                            controller: _model.textController,
-                            autofocus: false,
-                            readOnly: true,
-                            onTap: () {
-                              context.pushNamed(
-                                BusquedasWidget.routeName,
-                                extra: <String, dynamic>{
-                                  '__transition_info__': TransitionInfo(
-                                    hasTransition: true,
-                                    transitionType: PageTransitionType.fade,
-                                    duration: Duration(milliseconds: 0),
-                                  ),
-                                },
-                              );
-                            },
-                            obscureText: false,
-                            decoration: InputDecoration(
-                              isDense: true,
-                              labelStyle: FlutterFlowTheme.of(context)
-                                  .labelMedium
-                                  .override(
-                                    font: GoogleFonts.inter(
-                                      fontWeight: FlutterFlowTheme.of(context)
-                                          .labelMedium
-                                          .fontWeight,
-                                      fontStyle: FlutterFlowTheme.of(context)
-                                          .labelMedium
-                                          .fontStyle,
-                                    ),
-                                    letterSpacing: 0.0,
-                                    fontWeight: FlutterFlowTheme.of(context)
-                                        .labelMedium
-                                        .fontWeight,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .labelMedium
-                                        .fontStyle,
-                                  ),
-                              hintText: 'Busca un servicio... ',
-                              hintStyle: FlutterFlowTheme.of(context)
-                                  .labelMedium
-                                  .override(
-                                    font: GoogleFonts.inter(
-                                      fontWeight: FlutterFlowTheme.of(context)
-                                          .labelMedium
-                                          .fontWeight,
-                                      fontStyle: FlutterFlowTheme.of(context)
-                                          .labelMedium
-                                          .fontStyle,
-                                    ),
-                                    fontSize: 16.0,
-                                    letterSpacing: 0.0,
-                                    fontWeight: FlutterFlowTheme.of(context)
-                                        .labelMedium
-                                        .fontWeight,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .labelMedium
-                                        .fontStyle,
-                                  ),
-                              enabledBorder: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Color(0xFFDFDFDF),
-                                  width: 0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(20.0),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: FlutterFlowTheme.of(context).primary,
-                                  width: 0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(20.0),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: FlutterFlowTheme.of(context).error,
-                                  width: 0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(20.0),
-                              ),
-                              focusedErrorBorder: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: FlutterFlowTheme.of(context).error,
-                                  width: 0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(20.0),
-                              ),
-                              filled: true,
-                              fillColor:
-                                  FlutterFlowTheme.of(context).customColor1,
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                size: 24.0,
-                              ),
-                            ),
-                            style: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .override(
-                                  font: GoogleFonts.inter(
-                                    fontWeight: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .fontWeight,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .fontStyle,
-                                  ),
-                                  letterSpacing: 0.0,
-                                  fontWeight: FlutterFlowTheme.of(context)
-                                      .bodyMedium
-                                      .fontWeight,
-                                  fontStyle: FlutterFlowTheme.of(context)
-                                      .bodyMedium
-                                      .fontStyle,
-                                ),
-                            cursorColor:
-                                FlutterFlowTheme.of(context).primaryText,
-                            validator: _model.textControllerValidator
-                                .asValidator(context),
-                          ),
+                      Expanded(
+                        child: Text(
+                          'Explora servicios',
+                          style: HulpTextStyles.section,
                         ),
                       ),
-                      Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                            20.0, 20.0, 20.0, 0.0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.max,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Servicios disponibles',
-                                style: HulpTextStyles.section,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            InkWell(
-                              splashColor: Colors.transparent,
-                              focusColor: Colors.transparent,
-                              hoverColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                              onTap: () async {
-                                context.pushNamed(
-                                  CategoriasWidget.routeName,
-                                  extra: <String, dynamic>{
-                                    '__transition_info__': TransitionInfo(
-                                      hasTransition: true,
-                                      transitionType: PageTransitionType.fade,
-                                      duration: Duration(milliseconds: 500),
-                                    ),
-                                  },
-                                );
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.max,
-                                children: [
-                                  Padding(
-                                    padding: EdgeInsetsDirectional.fromSTEB(
-                                        0.0, 0.0, 0.0, 3.0),
-                                    child: Text(
-                                      'Ver todos',
-                                      style: HulpTextStyles.secondaryAction
-                                          .copyWith(color: HulpTextStyles.link),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: EdgeInsetsDirectional.fromSTEB(
-                                        3.0, 0.0, 0.0, 0.0),
-                                    child: FaIcon(
-                                      FontAwesomeIcons.angleRight,
-                                      color:
-                                          FlutterFlowTheme.of(context).primary,
-                                      size: 16.0,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      CuadriculaCategoriasWidget(),
-                      Align(
-                        alignment: AlignmentDirectional(-1.0, 0.0),
-                        child: FutureBuilder<List<ServiciosRow>>(
-                          future: ServiciosTable().queryRows(
-                            queryFn: (q) => q.eqOrNull(
-                              'destacado',
-                              true,
-                            ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            context.pushNamed(CategoriasWidget.routeName),
+                        label: Text(
+                          'Ver todos',
+                          style: HulpTextStyles.secondaryAction.copyWith(
+                            color: HulpColors.brand,
                           ),
-                          builder: (context, snapshot) {
-                            // Customize what your widget looks like when it's loading.
-                            if (!snapshot.hasData) {
-                              return Center(
-                                child: SizedBox(
-                                  width: 50.0,
-                                  height: 50.0,
-                                  child: CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      FlutterFlowTheme.of(context).primary,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                            List<ServiciosRow> containerServiciosRowList =
-                                snapshot.data!;
-
-                            // El titulo vivia fuera del FutureBuilder, asi que
-                            // «Servicios destacados» se pintaba aunque no
-                            // hubiera ninguno: un encabezado con el hueco
-                            // vacio debajo. Ahora la seccion entera aparece
-                            // solo si hay algo que destacar.
-                            if (containerServiciosRowList.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.fromSTEB(
-                                      20.0, 20.0, 20.0, 0.0),
-                                  child: Text(
-                                    'Servicios destacados',
-                                    style: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .override(
-                                          font: GoogleFonts.inter(
-                                              fontWeight: FontWeight.w600),
-                                          color: FlutterFlowTheme.of(context)
-                                              .primaryText,
-                                          letterSpacing: 0.0,
-                                        ),
-                                  ),
-                                ),
-                                Container(
-                              decoration: BoxDecoration(),
-                              child: Padding(
-                                padding: EdgeInsetsDirectional.fromSTEB(
-                                    0.0, 16.0, 0.0, 24.0),
-                                child: Builder(
-                                  builder: (context) {
-                                    final serviciosDestacados =
-                                        containerServiciosRowList.toList();
-
-                                    return SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.max,
-                                        children: List.generate(
-                                                serviciosDestacados.length,
-                                                (serviciosDestacadosIndex) {
-                                          final serviciosDestacadosItem =
-                                              serviciosDestacados[
-                                                  serviciosDestacadosIndex];
-                                          return InkWell(
-                                            splashColor: Colors.transparent,
-                                            focusColor: Colors.transparent,
-                                            hoverColor: Colors.transparent,
-                                            highlightColor: Colors.transparent,
-                                            onTap: () async {
-                                              context.pushNamed(
-                                                DetallesWidget.routeName,
-                                                queryParameters: {
-                                                  'servicioId': serializeParam(
-                                                    serviciosDestacadosItem.id,
-                                                    ParamType.String,
-                                                  ),
-                                                }.withoutNulls,
-                                              );
-                                            },
-                                            child: Container(
-                                              width: 232.0,
-                                              height: 350.0,
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    FlutterFlowTheme.of(context)
-                                                        .customColor1,
-                                                borderRadius:
-                                                    BorderRadius.circular(20.0),
-                                                border: Border.all(
-                                                  color: Color(0xFFDFDFDF),
-                                                  width: 1.2,
-                                                ),
-                                              ),
-                                              foregroundDecoration:
-                                                  BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(20.0),
-                                                border: Border(
-                                                  top: BorderSide(
-                                                    color:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .primary,
-                                                    width: 3.0,
-                                                  ),
-                                                ),
-                                              ),
-                                              child: Padding(
-                                                padding: EdgeInsets.all(12.0),
-                                                child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.max,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              8.0),
-                                                      child: Image.network(
-                                                        valueOrDefault<String>(
-                                                          serviciosDestacadosItem
-                                                              .fotos
-                                                              .firstOrNull,
-                                                          'https://zexegravzidwloxeimxx.supabase.co/storage/v1/object/public/fotoservocops/servicios/Servicios-de-limpieza-a-domicilio-profesional.jpg',
-                                                        ),
-                                                        width:
-                                                            MediaQuery.sizeOf(
-                                                                        context)
-                                                                    .width *
-                                                                1.0,
-                                                        height: 200.0,
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                    ),
-                                                    Padding(
-                                                      padding:
-                                                          EdgeInsetsDirectional
-                                                              .fromSTEB(
-                                                                  0.0,
-                                                                  8.0,
-                                                                  0.0,
-                                                                  0.0),
-                                                      child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.max,
-                                                        children: [
-                                                          Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .max,
-                                                            children: [
-                                                              Padding(
-                                                                padding:
-                                                                    EdgeInsetsDirectional
-                                                                        .fromSTEB(
-                                                                            0.0,
-                                                                            4.0,
-                                                                            0.0,
-                                                                            0.0),
-                                                                child: Text(
-                                                                  '1 - 2 horas',
-                                                                  style: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .override(
-                                                                        font: GoogleFonts
-                                                                            .inter(
-                                                                          fontWeight:
-                                                                              FontWeight.w300,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                        color: Color(
-                                                                            0xFF7C766C),
-                                                                        fontSize:
-                                                                            12.0,
-                                                                        letterSpacing:
-                                                                            0.0,
-                                                                        fontWeight:
-                                                                            FontWeight.w300,
-                                                                        fontStyle: FlutterFlowTheme.of(context)
-                                                                            .bodyMedium
-                                                                            .fontStyle,
-                                                                      ),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .max,
-                                                            children: [
-                                                              Padding(
-                                                                padding:
-                                                                    EdgeInsetsDirectional
-                                                                        .fromSTEB(
-                                                                            0.0,
-                                                                            4.0,
-                                                                            0.0,
-                                                                            0.0),
-                                                                child: Text(
-                                                                  valueOrDefault<
-                                                                      String>(
-                                                                    'Desde \$${valueOrDefault<String>(
-                                                                      formatNumber(
-                                                                        serviciosDestacadosItem
-                                                                            .precio,
-                                                                        formatType:
-                                                                            FormatType.decimal,
-                                                                        decimalType:
-                                                                            DecimalType.periodDecimal,
-                                                                      ),
-                                                                      '\$0',
-                                                                    )}  COP',
-                                                                    'Desde \$10000 COP',
-                                                                  ),
-                                                                  style: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .override(
-                                                                        font: GoogleFonts
-                                                                            .inter(
-                                                                          fontWeight:
-                                                                              FontWeight.w300,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                        color: Color(
-                                                                            0xFF7C766C),
-                                                                        fontSize:
-                                                                            12.0,
-                                                                        letterSpacing:
-                                                                            0.0,
-                                                                        fontWeight:
-                                                                            FontWeight.w300,
-                                                                        fontStyle: FlutterFlowTheme.of(context)
-                                                                            .bodyMedium
-                                                                            .fontStyle,
-                                                                      ),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    Padding(
-                                                      padding:
-                                                          EdgeInsetsDirectional
-                                                              .fromSTEB(
-                                                                  0.0,
-                                                                  4.0,
-                                                                  0.0,
-                                                                  0.0),
-                                                      child: Text(
-                                                        valueOrDefault<String>(
-                                                          serviciosDestacadosItem
-                                                              .nombre,
-                                                          'Limpieza de oficinas',
-                                                        ),
-                                                        maxLines: 2,
-                                                        style: FlutterFlowTheme
-                                                                .of(context)
-                                                            .bodyMedium
-                                                            .override(
-                                                              font: GoogleFonts
-                                                                  .inter(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w500,
-                                                                fontStyle: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                              ),
-                                                              color: FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .primary,
-                                                              fontSize: 12.0,
-                                                              letterSpacing:
-                                                                  0.0,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w500,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                    Padding(
-                                                      padding:
-                                                          EdgeInsetsDirectional
-                                                              .fromSTEB(
-                                                                  0.0,
-                                                                  8.0,
-                                                                  0.0,
-                                                                  0.0),
-                                                      child: Text(
-                                                        valueOrDefault<String>(
-                                                          serviciosDestacadosItem
-                                                              .descripcion,
-                                                          'Limpieza de oficinas y espacios de trabajo',
-                                                        ),
-                                                        maxLines: 2,
-                                                        style: FlutterFlowTheme
-                                                                .of(context)
-                                                            .bodyMedium
-                                                            .override(
-                                                              font: GoogleFonts
-                                                                  .inter(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .normal,
-                                                                fontStyle: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                              ),
-                                                              color: Color(
-                                                                  0xFF7C766C),
-                                                              fontSize: 12.0,
-                                                              letterSpacing:
-                                                                  0.0,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .normal,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        })
-                                            .divide(SizedBox(width: 16.0))
-                                            .addToStart(SizedBox(width: 16.0))
-                                            .addToEnd(SizedBox(width: 16.0)),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                                ),
-                              ],
-                            );
-                          },
+                        ),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(Icons.chevron_right_rounded, size: 21),
+                        style: TextButton.styleFrom(
+                          foregroundColor: HulpColors.brand,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              wrapWithModel(
-                model: _model.menuBarModel,
-                updateCallback: () => safeSetState(() {}),
-                child: MenuBarWidget(
-                  index: 0,
-                ),
-              ),
-            ],
+                const CuadriculaCategoriasWidget(),
+              ],
+            ),
           ),
-        ),
+          wrapWithModel(
+            model: _model.menuBarModel,
+            updateCallback: () => safeSetState(() {}),
+            child: const MenuBarWidget(index: 0),
+          ),
+        ],
       ),
     );
   }

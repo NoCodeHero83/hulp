@@ -208,7 +208,16 @@ void main() {
               throw StateError('No cerrar');
             })));
     await tester.pumpAndSettle();
+    final ciudad = find.byKey(const ValueKey('ciudad-direccion'));
     final buscar = find.byKey(const ValueKey('buscar-mapa-direccion'));
+    final mapa = find.text('Mapa de prueba');
+    final calle = find.byKey(const ValueKey('Dirección *'));
+    expect(tester.getBottomRight(ciudad).dy,
+        lessThan(tester.getTopLeft(buscar).dy));
+    expect(tester.getBottomRight(buscar).dy,
+        lessThan(tester.getTopLeft(mapa).dy));
+    expect(tester.getBottomRight(mapa).dy,
+        lessThan(tester.getTopLeft(calle).dy));
     await tester.ensureVisible(buscar);
     await tester.tap(buscar);
     await tester.pumpAndSettle();
@@ -216,7 +225,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(guardada!['latitud'], 4.7);
     expect(guardada!['direccion'], 'Calle del punto');
-    final ciudad = find.byKey(const ValueKey('ciudad-direccion'));
     await tester.ensureVisible(ciudad);
     await tester.tap(ciudad);
     await tester.pumpAndSettle();
@@ -228,6 +236,28 @@ void main() {
     expect(guardada!['latitud'], isNull);
     expect(guardada!['longitud'], isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editar coloca la ciudad y el mapa antes de la dirección',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: AgregarDireccionAgendaPage(
+            ciudades: [bogota],
+            direccionInicial: direccion('casa'),
+            mapaBuilder: (_, __) => const Text('Mapa de prueba'),
+            guardar: (_) async => direccion('casa'))));
+    await tester.pumpAndSettle();
+
+    final ciudad = find.byKey(const ValueKey('ciudad-direccion'));
+    final ubicacion = find.byKey(const ValueKey('buscar-mapa-direccion'));
+    final mapa = find.text('Mapa de prueba');
+    final calle = find.byKey(const ValueKey('Dirección *'));
+    expect(tester.getTopLeft(ciudad).dy,
+        lessThan(tester.getTopLeft(ubicacion).dy));
+    expect(tester.getTopLeft(ubicacion).dy, lessThan(tester.getTopLeft(mapa).dy));
+    expect(tester.getTopLeft(mapa).dy, lessThan(tester.getTopLeft(calle).dy));
+    expect(find.text('Calle 115 # 55-80'), findsOneWidget);
+    expect(find.text('Guardar cambios'), findsOneWidget);
   });
 
   testWidgets('selector vacío, error/reintento y ciudad sin cobertura',
@@ -272,12 +302,13 @@ void main() {
   });
 
   testWidgets(
-      'agenda conserva fecha/hora/notas, selecciona la nueva dirección y detecta archivo',
+      'agenda conserva datos y permite guardar una dirección con el teclado abierto',
       (tester) async {
     tester.view.physicalSize = const Size(452, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
     final repo = _Repositorio();
     ServiceStore.set(ServiciosRow(
         {'id': 'servicio', 'nombre': 'Limpieza', 'precio': 10000}));
@@ -357,16 +388,26 @@ void main() {
     final calle = find.byKey(const ValueKey('Dirección *'));
     await tester.ensureVisible(calle);
     await tester.enterText(calle, 'Carrera 7 # 45-20');
-    await tester.tap(find.byKey(const ValueKey('guardar-usar-direccion')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    await tester.pumpAndSettle();
+    final guardar = find.byKey(const ValueKey('guardar-usar-direccion'));
+    final bordeDelTeclado =
+        tester.view.physicalSize.height - tester.view.viewInsets.bottom;
+    expect(tester.getBottomRight(guardar).dy, lessThanOrEqualTo(bordeDelTeclado));
+    await tester.tap(guardar);
+    tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(find.text('Casa de la mamá'), findsOneWidget);
     expect(find.byType(AgregarDireccionAgendaPage), findsNothing);
     expect(find.byType(SelectorDireccionesAgenda), findsNothing);
     expect(find.text('Tocar timbre'), findsOneWidget);
     repo.archivada = true;
-    final agendar = find.widgetWithText(ElevatedButton, 'Agendar');
-    await tester.ensureVisible(agendar);
-    await tester.tap(agendar);
+    final continuar = find.widgetWithText(ElevatedButton, 'Continuar');
+    await tester.ensureVisible(continuar);
+    await tester.tap(continuar);
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cómo quieres pagar?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Agendar'));
     await tester.pumpAndSettle();
     expect(find.text('La dirección cambió. Vuelve a seleccionarla.'),
         findsOneWidget);

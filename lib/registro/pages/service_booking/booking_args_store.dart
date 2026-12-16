@@ -61,6 +61,7 @@ class BookingSuccessArgsData {
     required this.ciudad,
     required this.direccion,
     this.complemento,
+    this.pagoDirecto = false,
   });
 
   final String solicitudId;
@@ -73,6 +74,7 @@ class BookingSuccessArgsData {
   final String ciudad;
   final String direccion;
   final String? complemento;
+  final bool pagoDirecto;
 }
 
 /// Marca que el usuario salió del agendamiento a dar de alta un método de pago.

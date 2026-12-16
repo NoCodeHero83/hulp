@@ -1,4 +1,5 @@
 import '/components/encabezado_principal_widget.dart';
+import '/components/menu_bar_widget.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -161,6 +162,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
           titulo: 'Cambiar contraseña',
           alVolver: context.safePop,
         ),
+        bottomNavigationBar: const MenuBarWidget(index: 3),
         body: SafeArea(
           top: true,
           child: SingleChildScrollView(
@@ -216,12 +218,13 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                     _buildPasswordField(
                       context,
                       label: 'Contraseña actual',
+                      hintText: 'Escribe tu contraseña actual',
                       controller: _model.currentPasswordTextController!,
                       focusNode: _model.currentPasswordFocusNode!,
                       isVisible: _model.currentPasswordVisibility,
-                      onToggleVisibility: () => safeSetState(() => _model
-                              .currentPasswordVisibility =
-                          !_model.currentPasswordVisibility),
+                      onToggleVisibility: () => safeSetState(() =>
+                          _model.currentPasswordVisibility =
+                              !_model.currentPasswordVisibility),
                       validator: _validateCurrentPassword,
                     ),
                     const SizedBox(height: 20.0),
@@ -236,6 +239,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                     _buildPasswordField(
                       context,
                       label: 'Nueva contraseña',
+                      hintText: 'Crea una contraseña nueva',
                       controller: _model.newPasswordTextController!,
                       focusNode: _model.newPasswordFocusNode!,
                       isVisible: _model.newPasswordVisibility,
@@ -250,6 +254,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
                     _buildPasswordField(
                       context,
                       label: 'Confirmar nueva contraseña',
+                      hintText: 'Repite la nueva contraseña',
                       controller: _model.confirmPasswordTextController!,
                       focusNode: _model.confirmPasswordFocusNode!,
                       isVisible: _model.confirmPasswordVisibility,
@@ -307,6 +312,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
   Widget _buildPasswordField(
     BuildContext context, {
     required String label,
+    required String hintText,
     required TextEditingController controller,
     required FocusNode focusNode,
     required bool isVisible,
@@ -334,6 +340,7 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
           validator: validator,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           decoration: InputDecoration(
+            hintText: hintText,
             isDense: true,
             hintStyle: FlutterFlowTheme.of(context).labelMedium.override(
                   font: GoogleFonts.inter(),
@@ -362,8 +369,8 @@ class _CambiarContrasenaWidgetState extends State<CambiarContrasenaWidget> {
             ),
             filled: true,
             fillColor: FlutterFlowTheme.of(context).secondaryBackground,
-            contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                16.0, 16.0, 16.0, 16.0),
+            contentPadding:
+                const EdgeInsetsDirectional.fromSTEB(16.0, 16.0, 16.0, 16.0),
             suffixIcon: InkWell(
               onTap: onToggleVisibility,
               focusNode: FocusNode(skipTraversal: true),

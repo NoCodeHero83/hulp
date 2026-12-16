@@ -45,7 +45,9 @@ class _AgregarDireccionAgendaPageState
   CiudadesRow? _ciudad;
   Coordenadas? _punto;
   Coordenadas? _centro;
+  Future<void>? _centroPendiente;
   int _revisionCentro = 0;
+  bool _abriendoMapa = false;
   bool _guardando = false;
   bool _ciudadAbierta = false;
   String? _error;
@@ -71,7 +73,7 @@ class _AgregarDireccionAgendaPageState
         _centro = const Coordenadas(4.7109, -74.0721);
       }
     }
-    if (inicial != null) _centrarCiudad();
+    if (inicial != null) _centroPendiente = _centrarCiudad();
   }
 
   Future<void> _centrarCiudad() async {
@@ -143,30 +145,38 @@ class _AgregarDireccionAgendaPageState
         _centro = null;
       }
     });
-    if (ciudad != null) _centrarCiudad();
+    if (ciudad != null) _centroPendiente = _centrarCiudad();
   }
 
   Future<void> _abrirMapa() async {
-    if (_guardando) return;
+    if (_guardando || _abriendoMapa) return;
     FocusScope.of(context).unfocus();
     final callback = widget.elegirUbicacion;
-    final ubicacion = callback != null
-        ? await callback(context)
-        : await Navigator.of(context).push<UbicacionElegida>(MaterialPageRoute(
-            builder: (_) => PantallaMapaUbicacion(
-                  ciudades: widget.ciudades,
-                  inicial: _punto ?? _centro,
-                  direccionInicial: _direccion.text,
-                  separarCiudad: true,
-                )));
-    if (ubicacion == null || !mounted) return;
-    _revisionCentro++;
-    setState(() {
-      _punto = ubicacion.coordenadas;
-      _direccion.text = ubicacion.direccion;
-      _ciudad = ubicacion.ciudad;
-      _error = null;
-    });
+    _abriendoMapa = true;
+    try {
+      final revision = _revisionCentro;
+      if (callback == null && _punto == null) await _centroPendiente;
+      if (!mounted || _guardando || revision != _revisionCentro) return;
+      final ubicacion = callback != null
+          ? await callback(context)
+          : await Navigator.of(context).push<UbicacionElegida>(MaterialPageRoute(
+                builder: (_) => PantallaMapaUbicacion(
+                      ciudades: widget.ciudades,
+                      inicial: _punto ?? _centro,
+                      direccionInicial: _direccion.text,
+                      separarCiudad: true,
+                    )));
+      if (ubicacion == null || !mounted) return;
+      _revisionCentro++;
+      setState(() {
+        _punto = ubicacion.coordenadas;
+        _direccion.text = ubicacion.direccion;
+        _ciudad = ubicacion.ciudad;
+        _error = null;
+      });
+    } finally {
+      _abriendoMapa = false;
+    }
   }
 
   Future<void> _guardar() async {
@@ -334,17 +344,6 @@ class _AgregarDireccionAgendaPageState
                               hint: 'Ej. Casa de la mamá',
                               icono: Icons.sell_outlined,
                               obligatorio: true),
-                        _campo('Dirección *', _direccion,
-                            hint: 'Calle y número',
-                            icono: Icons.map_outlined,
-                            obligatorio: true,
-                            cambio: () => setState(() => _punto = null)),
-                        _campo('Complemento (opcional)', _complemento,
-                            hint: 'Ej. Apto 302, torre B',
-                            icono: Icons.edit_note),
-                        _campo('Referencia (opcional)', _referencia,
-                            hint: 'Ej. Portería principal',
-                            icono: Icons.edit_note),
                         Text('Ciudad *',
                             style: textoDireccion(color: direccionGris)),
                         const SizedBox(height: 8),
@@ -408,8 +407,19 @@ class _AgregarDireccionAgendaPageState
                                 : 'Puedes ajustar el punto para facilitar la llegada.',
                             style:
                                 textoDireccion(size: 12, color: direccionGris)),
-                        if (widget.direccionInicial != null) ...[
-                          const SizedBox(height: 20),
+                        const SizedBox(height: 20),
+                        _campo('Dirección *', _direccion,
+                            hint: 'Calle y número',
+                            icono: Icons.map_outlined,
+                            obligatorio: true,
+                            cambio: () => setState(() => _punto = null)),
+                        _campo('Complemento (opcional)', _complemento,
+                            hint: 'Ej. Apto 302, torre B',
+                            icono: Icons.edit_note),
+                        _campo('Referencia (opcional)', _referencia,
+                            hint: 'Ej. Portería principal',
+                            icono: Icons.edit_note),
+                        if (widget.direccionInicial != null)
                           Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
@@ -424,14 +434,14 @@ class _AgregarDireccionAgendaPageState
                                         'Estos cambios se guardan en tu dirección.',
                                         style: textoDireccion(size: 13))),
                               ])),
-                        ],
                       ]),
                 ),
               )),
           bottomNavigationBar: SafeArea(
               top: false,
               child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  padding: EdgeInsets.fromLTRB(
+                      20, 12, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
                   child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
