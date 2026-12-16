@@ -113,36 +113,12 @@ class _FinalizarServicioWidgetState extends State<FinalizarServicioWidget> {
       return '';
     }
 
-    var aprobado = false;
+    if (solicitud.getField<String>('forma_pago') != 'app') {
+      return 'El pago sigue pendiente.';
+    }
+
     try {
-      final metodos = await MetodosPagoTable().queryRows(
-        queryFn: (q) => q
-            .eqOrNull('usuario_id', solicitud.usuarioId)
-            .eqOrNull('es_predeterminado', true),
-      );
-      int fuente;
-      String metodo;
-      if (metodos.isNotEmpty) {
-        fuente = metodos.first.paymentSourceId;
-        metodo = metodos.first.tipo;
-      } else {
-        final tarjetas = await TarjetasGuardadasTable().queryRows(
-          queryFn: (q) => q.eqOrNull('usuario_id', solicitud.usuarioId),
-        );
-        if (tarjetas.isEmpty) {
-          return 'No se realizó un cobro: el cliente no tiene método de pago. '
-              'Se conservó el estado del pago.';
-        }
-        fuente = int.tryParse(tarjetas.first.paymentSourceId) ?? 0;
-        metodo = 'CARD';
-      }
-      if (fuente <= 0) {
-        return 'No se realizó un cobro: el método de pago no es válido. '
-            'Se conservó el estado del pago.';
-      }
-      if (!mounted) return 'No se realizó el cobro.';
-      final cotizacion = await consultarCobroCliente(context,
-          solicitudId: solicitud.id, fuente: fuente);
+      final cotizacion = await consultarCobroCliente(context, solicitudId: solicitud.id);
       if (cotizacion == null) return 'No se realizó el cobro.';
       final tokens = await actions.getAcceptanceToken(
         FFDevEnvironmentValues().publicKey,
@@ -154,7 +130,7 @@ class _FinalizarServicioWidgetState extends State<FinalizarServicioWidget> {
       final pago = await actions.createTransaction(
         FFDevEnvironmentValues().privateKey,
         FFDevEnvironmentValues().publicKey,
-        fuente,
+        0, // La Edge Function selecciona la tarjeta activa del cliente.
         tokens['acceptanceToken']?.toString() ?? '',
         solicitud.finanzasVersion == 1
             ? 0
@@ -179,30 +155,8 @@ class _FinalizarServicioWidgetState extends State<FinalizarServicioWidget> {
           pago['status'] != 'APPROVED') {
         return 'Pago sin confirmar. ${_mensajeErrorPago(pago, 'El cobro no fue aprobado.')}';
       }
-      aprobado = true;
-      await TransaccionesTable().insert({
-        'solicitud_id': solicitud.id,
-        'usuario_id': solicitud.usuarioId,
-        'monto': (pago['amount'] as num) / 100,
-        'moneda': 'COP',
-        'proveedor_pago': 'WOMPI',
-        'metodo_pago': metodo,
-        'numero_transaccion': pago['transactionId']?.toString(),
-        'referencia_externa': pago['reference']?.toString(),
-        'datos_pago': pago['fullData'],
-        'fecha_pago': supaSerialize<DateTime>(getCurrentTimestamp),
-        'fecha_registro': supaSerialize<DateTime>(getCurrentTimestamp),
-      });
-      await SolicitudesServicioTable().update(
-        data: {'estado_pago': 'pagado'},
-        matchingRows: (rows) => rows.eqOrNull('id', solicitud.id),
-      );
       return 'Pago aprobado y registrado.';
     } catch (e) {
-      if (aprobado) {
-        return 'Wompi aprobó el cobro, pero no se pudo completar su registro: $e. '
-            'Verifica el pago antes de intentar otro cobro.';
-      }
       return 'Pago sin confirmar: $e';
     }
   }

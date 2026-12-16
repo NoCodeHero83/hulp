@@ -4,6 +4,7 @@ import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
+import '/flutter_flow/tipo_documento.dart';
 import 'dart:ui';
 import '/index.dart';
 import 'package:flutter/gestures.dart';
@@ -25,8 +26,110 @@ class Registro6Widget extends StatefulWidget {
 
 class _Registro6WidgetState extends State<Registro6Widget> {
   late Registro6Model _model;
+  bool _enviandoRegistro = false;
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  Future<void> _enviarRegistro() async {
+    if (_enviandoRegistro || _model.checkboxValue != true) return;
+    final borrador = FFAppState();
+    final archivo = borrador.registroHojaVida;
+    if (archivo == null) {
+      _mostrarErrorRegistro('Adjunta tu hoja de vida en el Paso 2.');
+      return;
+    }
+
+    setState(() => _enviandoRegistro = true);
+    final perfil = borrador.registro;
+    final client = SupaFlow.client;
+    try {
+      final email = perfil.correo.trim();
+      final sesion = client.auth.currentSession;
+      if (!borrador.registroExterno &&
+          sesion?.user.email?.toLowerCase() != email.toLowerCase()) {
+        GoRouter.of(context).prepareAuthEvent();
+        await authManager.createAccountWithEmail(
+            context, email, perfil.contrasena);
+      }
+
+      final usuario = client.auth.currentSession?.user;
+      if (usuario == null ||
+          (!borrador.registroExterno &&
+              usuario.email?.toLowerCase() != email.toLowerCase())) {
+        if (mounted) {
+          _mostrarErrorRegistro(
+            'No se pudo iniciar la sesión para enviar el registro. '
+            'Si te llegó un correo de confirmación, ábrelo antes de reintentar.',
+          );
+        }
+        return;
+      }
+
+      final ruta = await archivo.subir(client, usuario.id);
+      await client.rpc('registrar_talento_con_hoja_vida', params: {
+        'p_ruta': ruta,
+        'p_perfil': {
+          'nombres': perfil.nombres,
+          'apellidos': perfil.apellidos,
+          'tipo_documento': normalizarTipoDocumento(perfil.tipodocumento),
+          'numero_documento': perfil.numerodocumento,
+          'pais': perfil.pais,
+          'codigo_pais': perfil.pais,
+          'telefono': perfil.telefono,
+          'correo_electronico': email,
+          'direccion': perfil.direccion,
+          'foto_perfil_url': perfil.foto,
+          'anios_experiencia': perfil.anosexp,
+          'registro_tributario': perfil.tributario,
+          'ciudad': perfil.ciudad,
+          'usuario_externo': borrador.registroExterno,
+        },
+        'p_certificaciones': [
+          for (final item in perfil.certificaciones)
+            {
+              'entidad_certificadora': item.nombreentidad,
+              'documento_url': item.linkarchivo,
+            },
+        ],
+        'p_referencias': [
+          for (final item in perfil.referencias)
+            {
+              'nombre_referencia': item.nombres,
+              'telefono_referencia': item.telefono,
+              'relacion_laboral': item.relacion,
+            },
+        ],
+        'p_servicios': borrador.idServiciosList,
+        'p_cuenta': perfil.numerodecuenta.isEmpty && perfil.entidad.isEmpty
+            ? null
+            : {
+                'entidad_bancaria': perfil.entidad,
+                'tipo_cuenta': perfil.tipodecuenta,
+                'numero_cuenta': perfil.numerodecuenta,
+                'nombre_titular': perfil.nombretitular,
+              },
+      });
+
+      borrador.registroHojaVida = null;
+      borrador.registroExterno = false;
+      if (mounted)
+        context.goNamedAuth(SplashLoginWidget.routeName, context.mounted);
+    } catch (_) {
+      if (mounted) {
+        _mostrarErrorRegistro(
+          'No se pudo enviar el registro con tu hoja de vida. Intenta de nuevo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _enviandoRegistro = false);
+    }
+  }
+
+  void _mostrarErrorRegistro(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensaje)),
+    );
+  }
 
   @override
   void initState() {
@@ -69,7 +172,7 @@ class _Registro6WidgetState extends State<Registro6Widget> {
               size: 24.0,
             ),
             onPressed: () async {
-              context.pop();
+              if (!_enviandoRegistro) context.pop();
             },
           ),
           title: Text(
@@ -643,187 +746,13 @@ class _Registro6WidgetState extends State<Registro6Widget> {
                     padding:
                         EdgeInsetsDirectional.fromSTEB(40.0, 20.0, 40.0, 36.0),
                     child: FFButtonWidget(
-                      onPressed: (_model.checkboxValue == false)
-                          ? null
-                          : () async {
-                              // En el registro con Apple la sesión de Supabase ya
-                              // existe: solo falta crear el perfil.
-                              if (!FFAppState().registroExterno) {
-                                GoRouter.of(context).prepareAuthEvent();
-
-                                final user =
-                                    await authManager.createAccountWithEmail(
-                                  context,
-                                  FFAppState().registro.correo,
-                                  FFAppState().registro.contrasena,
-                                );
-                                if (user == null) {
-                                  return;
-                                }
-                              }
-
-                              await UsuariosTable().insert({
-                                'id': currentUserUid,
-                                'nombres': FFAppState().registro.nombres,
-                                'apellidos': FFAppState().registro.apellidos,
-                                'tipo_documento':
-                                    FFAppState().registro.tipodocumento,
-                                'numero_documento':
-                                    FFAppState().registro.numerodocumento,
-                                'pais': FFAppState().registro.pais,
-                                'codigo_pais': FFAppState().registro.pais,
-                                'telefono': FFAppState().registro.telefono,
-                                'correo_electronico':
-                                    FFAppState().registro.correo,
-                                'direccion': FFAppState().registro.direccion,
-                                'foto_perfil_url': FFAppState().registro.foto,
-                                'rol': 'proveedor',
-                                'fecha_registro': supaSerialize<DateTime>(
-                                    getCurrentTimestamp),
-                                'anios_experiencia':
-                                    FFAppState().registro.anosexp,
-                                'registro_tributario':
-                                    FFAppState().registro.tributario,
-                                'verificado': 'pendiente',
-                                'ciudad': FFAppState().registro.ciudad,
-                                'usuario_externo': FFAppState().registroExterno,
-                              });
-                              await Future.wait([
-                                Future(() async {
-                                  if (FFAppState()
-                                          .registro
-                                          .certificaciones
-                                          .length >
-                                      0) {
-                                    for (int loop1Index = 0;
-                                        loop1Index <
-                                            FFAppState()
-                                                .registro
-                                                .certificaciones
-                                                .length;
-                                        loop1Index++) {
-                                      final currentLoop1Item = FFAppState()
-                                          .registro
-                                          .certificaciones[loop1Index];
-                                      await CertificacionesTable().insert({
-                                        'usuario_id': currentUserUid,
-                                        'entidad_certificadora':
-                                            currentLoop1Item.nombreentidad,
-                                        'documento_url':
-                                            currentLoop1Item.linkarchivo,
-                                      });
-                                    }
-                                  } else {
-                                    return;
-                                  }
-
-                                  await Future.delayed(
-                                    Duration(
-                                      milliseconds: 1,
-                                    ),
-                                  );
-                                }),
-                                Future(() async {
-                                  if (FFAppState().registro.referencias.length >
-                                      0) {
-                                    for (int loop2Index = 0;
-                                        loop2Index <
-                                            FFAppState()
-                                                .registro
-                                                .referencias
-                                                .length;
-                                        loop2Index++) {
-                                      final currentLoop2Item = FFAppState()
-                                          .registro
-                                          .referencias[loop2Index];
-                                      await ReferenciasLaboralesTable().insert({
-                                        'usuario_id': currentUserUid,
-                                        'nombre_referencia':
-                                            currentLoop2Item.nombres,
-                                        'telefono_referencia':
-                                            currentLoop2Item.telefono,
-                                        'relacion_laboral':
-                                            currentLoop2Item.relacion,
-                                      });
-                                    }
-                                  } else {
-                                    return;
-                                  }
-
-                                  await Future.delayed(
-                                    Duration(
-                                      milliseconds: 1,
-                                    ),
-                                  );
-                                }),
-                                Future(() async {
-                                  if (FFAppState().idServiciosList.length > 0) {
-                                    for (int loop3Index = 0;
-                                        loop3Index <
-                                            FFAppState().idServiciosList.length;
-                                        loop3Index++) {
-                                      final currentLoop3Item = FFAppState()
-                                          .idServiciosList[loop3Index];
-                                      await ProfesionalServiciosTable().insert({
-                                        'usuario_id': currentUserUid,
-                                        'servicio_id': currentLoop3Item,
-                                      });
-                                    }
-                                  } else {
-                                    return;
-                                  }
-
-                                  await Future.delayed(
-                                    Duration(
-                                      milliseconds: 1,
-                                    ),
-                                  );
-                                }),
-                                Future(() async {
-                                  // La cuenta bancaria se guardaba solo si el
-                                  // proveedor habia cargado referencias
-                                  // laborales (la condicion venia copiada del
-                                  // bloque de arriba), asi que quien no cargaba
-                                  // referencias se quedaba sin datos de
-                                  // facturacion. Ahora depende de sus propios
-                                  // datos.
-                                  if (FFAppState()
-                                          .registro
-                                          .numerodecuenta
-                                          .isNotEmpty ||
-                                      FFAppState()
-                                          .registro
-                                          .entidad
-                                          .isNotEmpty) {
-                                    await CuentasBancariasTable().insert({
-                                      'usuario_id': currentUserUid,
-                                      'entidad_bancaria':
-                                          FFAppState().registro.entidad,
-                                      'tipo_cuenta':
-                                          FFAppState().registro.tipodecuenta,
-                                      'numero_cuenta':
-                                          FFAppState().registro.numerodecuenta,
-                                      'nombre_titular':
-                                          FFAppState().registro.nombretitular,
-                                    });
-                                  } else {
-                                    return;
-                                  }
-
-                                  await Future.delayed(
-                                    Duration(
-                                      milliseconds: 1,
-                                    ),
-                                  );
-                                }),
-                              ]);
-
-                              FFAppState().registroExterno = false;
-
-                              context.pushNamedAuth(
-                                  SplashLoginWidget.routeName, context.mounted);
-                            },
-                      text: 'Aceptar y continuar',
+                      onPressed:
+                          _model.checkboxValue == true && !_enviandoRegistro
+                              ? _enviarRegistro
+                              : null,
+                      text: _enviandoRegistro
+                          ? 'Enviando registro…'
+                          : 'Aceptar y continuar',
                       options: FFButtonOptions(
                         width: MediaQuery.sizeOf(context).width * 1.0,
                         height: 44.0,

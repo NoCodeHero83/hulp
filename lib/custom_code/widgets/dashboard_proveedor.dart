@@ -354,15 +354,173 @@ class _DashboardProveedorState extends State<DashboardProveedor> {
   }
 
   Widget _buildLoading() {
-    return Center(
+    Widget barra(double width, double height, {double radius = 6}) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: HulpColors.border,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        );
+
+    Widget filtro(double width, {bool activo = false}) => Container(
+          width: width,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: activo ? HulpColors.brandSoft : Colors.transparent,
+            border: Border.all(color: HulpColors.border),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: barra(width * 0.62, 10),
+        );
+
+    return Expanded(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CircularProgressIndicator(color: colorPrimario),
+          SizedBox(
+            height: 40,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  filtro(126, activo: true),
+                  const SizedBox(width: 6),
+                  filtro(118),
+                  const SizedBox(width: 6),
+                  filtro(122),
+                  const SizedBox(width: 6),
+                  filtro(132),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
-          Text(
-            'Cargando datos...',
-            style: TextStyle(fontSize: 12),
+          barra(192, 16),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 0),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: List.generate(
+                                    4,
+                                    (_) => Container(
+                                      height: 1,
+                                      color: HulpColors.border,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        for (final height in const [
+                                          76.0,
+                                          10.0,
+                                          18.0,
+                                          12.0,
+                                        ])
+                                          Expanded(
+                                            child: Center(
+                                              child: Container(
+                                                width: 22,
+                                                height: height,
+                                                decoration: BoxDecoration(
+                                                  color: HulpColors.brandSoft,
+                                                  borderRadius:
+                                                      BorderRadius.circular(3),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Row(
+                          children: List.generate(
+                            4,
+                            (_) => Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: barra(double.infinity, 9),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF5FFFFFF),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: HulpColors.border),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x12000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          color: colorPrimario,
+                          strokeWidth: 2,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Cargando gráficos...',
+                        style: TextStyle(
+                          color: HulpColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

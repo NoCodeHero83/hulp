@@ -7,6 +7,7 @@ import '/flutter_flow/flutter_flow_widgets.dart';
 import '/flutter_flow/form_field_controller.dart';
 import 'dart:ui';
 import '/flutter_flow/custom_functions.dart' as functions;
+import '/flutter_flow/recibo_item_helpers.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -33,6 +34,18 @@ class ItemWidget extends StatefulWidget {
 
 class _ItemWidgetState extends State<ItemWidget> {
   late ItemModel _model;
+
+  ({double cantidad, double precioUnitario, double total})? get _importes {
+    final tipo = _model.choiceChipsValue;
+    if (tipo != 'Material' && tipo != 'Mano de Obra') return null;
+    return calcularImportesItem(
+      esMaterial: tipo == 'Material',
+      cantidad: _model.textController2.text,
+      precio: tipo == 'Material'
+          ? _model.textController3.text
+          : _model.textController4.text,
+    );
+  }
 
   @override
   void setState(VoidCallback callback) {
@@ -495,7 +508,7 @@ class _ItemWidgetState extends State<ItemWidget> {
                                                         .fontStyle,
                                               ),
                                           minLines: 1,
-                                          keyboardType: TextInputType.number,
+                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                           validator: _model
                                               .textController2Validator
                                               .asValidator(context),
@@ -655,7 +668,7 @@ class _ItemWidgetState extends State<ItemWidget> {
                                                         .fontStyle,
                                               ),
                                           minLines: 1,
-                                          keyboardType: TextInputType.number,
+                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                           validator: _model
                                               .textController3Validator
                                               .asValidator(context),
@@ -792,7 +805,7 @@ class _ItemWidgetState extends State<ItemWidget> {
                                         .fontStyle,
                                   ),
                               minLines: 1,
-                              keyboardType: TextInputType.number,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               validator: _model.textController4Validator
                                   .asValidator(context),
                             ),
@@ -829,35 +842,7 @@ class _ItemWidgetState extends State<ItemWidget> {
                                   ),
                         ),
                         Text(
-                          valueOrDefault<String>(
-                            () {
-                              if (_model.choiceChipsValue == 'Material') {
-                                return functions
-                                    .formatPrices(valueOrDefault<double>(
-                                  valueOrDefault<double>(
-                                        double.tryParse(
-                                            _model.textController2.text),
-                                        0.0,
-                                      ) *
-                                      valueOrDefault<double>(
-                                        double.tryParse(
-                                            _model.textController3.text),
-                                        0.0,
-                                      ),
-                                  0.0,
-                                ));
-                              } else if (_model.choiceChipsValue ==
-                                  'Mano de Obra') {
-                                return '\$${valueOrDefault<String>(
-                                  _model.textController4.text,
-                                  '0',
-                                )}';
-                              } else {
-                                return '\$0';
-                              }
-                            }(),
-                            '\$0',
-                          ),
+                          functions.formatPrices(_importes?.total ?? 0),
                           style:
                               FlutterFlowTheme.of(context).titleMedium.override(
                                     font: GoogleFonts.inter(
@@ -887,160 +872,39 @@ class _ItemWidgetState extends State<ItemWidget> {
                           EdgeInsetsDirectional.fromSTEB(16.0, 0.0, 16.0, 0.0),
                       child: FFButtonWidget(
                         onPressed: () async {
-                          if (_model.formKey.currentState == null ||
-                              !_model.formKey.currentState!.validate()) {
+                          if (_model.formKey.currentState?.validate() != true) {
                             return;
                           }
-                          if (_model.choiceChipsValue == 'Material') {
-                            if ((_model.textController2.text != null &&
-                                    _model.textController2.text != '') &&
-                                (_model.textController3.text != null &&
-                                    _model.textController3.text != '')) {
-                              await widget.action?.call(
-                                ItemsReciboStruct(
-                                  tipoItem: _model.choiceChipsValue,
-                                  descripcion:
-                                      _model.descripcionTextController.text,
-                                  cantidad: valueOrDefault<double>(
-                                    (_model.choiceChipsValue == 'Material'
-                                            ? int.tryParse(
-                                                _model.textController2.text)
-                                            : 1)
-                                        ?.toDouble(),
-                                    1.0,
-                                  ),
-                                  precioUnitario: valueOrDefault<double>(
-                                    (_model.choiceChipsValue == 'Material'
-                                            ? int.tryParse(
-                                                _model.textController3.text)
-                                            : int.tryParse(
-                                                _model.textController4.text))
-                                        ?.toDouble(),
-                                    1.0,
-                                  ),
-                                  total: valueOrDefault<double>(
-                                    _model.choiceChipsValue == 'Material'
-                                        ? valueOrDefault<double>(
-                                            valueOrDefault<int>(
-                                                  int.tryParse(_model
-                                                      .textController2.text),
-                                                  0,
-                                                ) *
-                                                valueOrDefault<double>(
-                                                  double.tryParse(_model
-                                                      .textController3.text),
-                                                  0.0,
-                                                ),
-                                            0.0,
-                                          )
-                                        : double.tryParse(
-                                            _model.textController4.text),
-                                    0.0,
-                                  ),
+                          final importes = _importes;
+                          if (importes == null) {
+                            await showDialog(
+                              context: context,
+                              builder: (dialogContext) => Dialog(
+                                elevation: 0,
+                                insetPadding: EdgeInsets.zero,
+                                backgroundColor: Colors.transparent,
+                                child: NotificacionErrorWidget(
+                                  titulo: 'Error',
+                                  descripcion: 'Ingresa una cantidad y un precio válidos',
+                                  textbutton: 'Aceptar',
+                                  action: () async {
+                                    Navigator.pop(dialogContext);
+                                  },
                                 ),
-                              );
-                              Navigator.pop(context);
-                              return;
-                            } else {
-                              await showDialog(
-                                context: context,
-                                builder: (dialogContext) {
-                                  return Dialog(
-                                    elevation: 0,
-                                    insetPadding: EdgeInsets.zero,
-                                    backgroundColor: Colors.transparent,
-                                    alignment: AlignmentDirectional(0.0, 0.0)
-                                        .resolve(Directionality.of(context)),
-                                    child: NotificacionErrorWidget(
-                                      titulo: 'Error',
-                                      descripcion: 'Ingresa todos los campos',
-                                      textbutton: 'Aceptar',
-                                      action: () async {
-                                        Navigator.pop(context);
-                                      },
-                                    ),
-                                  );
-                                },
-                              );
-
-                              return;
-                            }
-                          } else if (_model.choiceChipsValue ==
-                              'Mano de Obra') {
-                            if (_model.textController4.text != null &&
-                                _model.textController4.text != '') {
-                              await widget.action?.call(
-                                ItemsReciboStruct(
-                                  tipoItem: _model.choiceChipsValue,
-                                  descripcion:
-                                      _model.descripcionTextController.text,
-                                  cantidad: valueOrDefault<double>(
-                                    (_model.choiceChipsValue == 'Material'
-                                            ? int.tryParse(
-                                                _model.textController2.text)
-                                            : 1)
-                                        ?.toDouble(),
-                                    1.0,
-                                  ),
-                                  precioUnitario: valueOrDefault<double>(
-                                    (_model.choiceChipsValue == 'Material'
-                                            ? int.tryParse(
-                                                _model.textController3.text)
-                                            : int.tryParse(
-                                                _model.textController4.text))
-                                        ?.toDouble(),
-                                    1.0,
-                                  ),
-                                  total: valueOrDefault<double>(
-                                    _model.choiceChipsValue == 'Material'
-                                        ? valueOrDefault<double>(
-                                            valueOrDefault<int>(
-                                                  int.tryParse(_model
-                                                      .textController2.text),
-                                                  0,
-                                                ) *
-                                                valueOrDefault<double>(
-                                                  double.tryParse(_model
-                                                      .textController3.text),
-                                                  0.0,
-                                                ),
-                                            0.0,
-                                          )
-                                        : double.tryParse(
-                                            _model.textController4.text),
-                                    0.0,
-                                  ),
-                                ),
-                              );
-                              Navigator.pop(context);
-                              return;
-                            } else {
-                              await showDialog(
-                                context: context,
-                                builder: (dialogContext) {
-                                  return Dialog(
-                                    elevation: 0,
-                                    insetPadding: EdgeInsets.zero,
-                                    backgroundColor: Colors.transparent,
-                                    alignment: AlignmentDirectional(0.0, 0.0)
-                                        .resolve(Directionality.of(context)),
-                                    child: NotificacionErrorWidget(
-                                      titulo: 'Error',
-                                      descripcion: 'Ingresa todos los campos',
-                                      textbutton: 'Aceptar',
-                                      action: () async {
-                                        Navigator.pop(context);
-                                      },
-                                    ),
-                                  );
-                                },
-                              );
-
-                              return;
-                            }
-                          } else {
+                              ),
+                            );
                             return;
                           }
+                          await widget.action?.call(
+                            ItemsReciboStruct(
+                              tipoItem: _model.choiceChipsValue,
+                              descripcion: _model.descripcionTextController.text,
+                              cantidad: importes.cantidad,
+                              precioUnitario: importes.precioUnitario,
+                              total: importes.total,
+                            ),
+                          );
+                          if (context.mounted) Navigator.pop(context);
                         },
                         text: 'Agregar ',
                         options: FFButtonOptions(

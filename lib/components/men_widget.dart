@@ -77,7 +77,7 @@ class _MenWidgetState extends State<MenWidget> {
                 ruta: SolicitudesWidget.routeName,
               ),
               _destino(
-                texto: widget.index == 1 ? 'Desempeño' : 'Datos',
+                texto: 'Desempeño',
                 icono: 'chart-line-up',
                 indice: 1,
                 ruta: DesempenioPageWidget.routeName,

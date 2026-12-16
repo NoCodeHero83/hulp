@@ -88,6 +88,7 @@ async function correoDe(admin: Cliente, uid: string): Promise<string | null> {
 
 /**
  * Comprueba que un payment_source_id es del cliente indicado.
+ * Si es Nequi, también comprueba que siga vinculado.
  *
  * Hay DOS tablas con payment_source_id y ambas se usan: `metodos_pago` guarda
  * Nequi, DaviPlata y Bancolombia, y `tarjetas_guardadas` las tarjetas. Mirar
@@ -100,11 +101,11 @@ async function esDelCliente(
 ): Promise<boolean> {
   const { data: m } = await admin
     .from('metodos_pago')
-    .select('id')
+    .select('tipo,estado')
     .eq('usuario_id', usuarioId)
     .eq('payment_source_id', paymentSourceId)
     .maybeSingle();
-  if (m) return true;
+  if (m) return permiteFuenteGuardada(m);
 
   const { data: t } = await admin
     .from('tarjetas_guardadas')
@@ -115,15 +116,20 @@ async function esDelCliente(
   return !!t;
 }
 
+function permiteFuenteGuardada(metodo: { tipo: string; estado: string | null }): boolean {
+  return metodo.tipo.trim().toUpperCase() !== 'NEQUI' ||
+    ['activo', 'active', 'approved', 'available'].includes(metodo.estado?.trim().toLowerCase() ?? '');
+}
+
 /** El predeterminado del cliente, mirando tambien en las dos tablas. */
 async function predeterminadoDe(admin: Cliente, usuarioId: string): Promise<string | null> {
   const { data: m } = await admin
     .from('metodos_pago')
-    .select('payment_source_id')
+    .select('payment_source_id,tipo,estado')
     .eq('usuario_id', usuarioId)
     .eq('es_predeterminado', true)
     .maybeSingle();
-  if (m?.payment_source_id) return String(m.payment_source_id);
+  if (m?.payment_source_id && permiteFuenteGuardada(m)) return String(m.payment_source_id);
 
   const { data: t } = await admin
     .from('tarjetas_guardadas')
@@ -284,7 +290,7 @@ Deno.serve(async (req) => {
 
       const { data: solicitud, error: errSol } = await admin
         .from('solicitudes_servicio')
-        .select('id, ticket, usuario_id, profesional_id, precio, precio_base, precio_adicionales, estado_pago, finanzas_version, finanzas_revision')
+        .select('id, ticket, usuario_id, profesional_id, precio, precio_base, precio_adicionales, estado, estado_pago, forma_pago, finanzas_version, finanzas_revision')
         .eq('id', solicitud_id)
         .maybeSingle();
       if (errSol) {
@@ -336,8 +342,19 @@ Deno.serve(async (req) => {
         return await rechazar('No autorizado para cobrar esta solicitud', 403);
       }
 
+      const pagoEnApp = solicitud.forma_pago === 'app';
+      if (solicitud.forma_pago === 'directo') {
+        return await rechazar('Esta solicitud es de Pago directo', 409);
+      }
+      if (pagoEnApp && (accion !== 'crear_cobro' || solicitud.estado !== 'finalizadas')) {
+        return await rechazar('La solicitud se paga por el app al finalizar el servicio', 409);
+      }
+      if (!pagoEnApp && !recibo_id && user.id !== solicitud.usuario_id) {
+        return await rechazar('Esta solicitud no tiene una forma de pago elegida', 409);
+      }
+
       // Sin esto, dos toques seguidos en el boton pasan dos veces por Wompi.
-      if (solicitud.estado_pago === 'pagado' && cuerpo.reintentar !== true) {
+      if (solicitud.estado_pago === 'pagado' && (pagoEnApp || cuerpo.reintentar !== true)) {
         return await rechazar('Esta solicitud ya figura pagada', 409, { estado_pago: solicitud.estado_pago });
       }
 
@@ -423,11 +440,18 @@ Deno.serve(async (req) => {
 
       // --- cobro contra una fuente de pago guardada ---
       let paymentSourceId = cuerpo.payment_source_id ?? null;
-      if (paymentSourceId) {
+      if (pagoEnApp) {
+        const { data: fuente, error: errorFuente } = await admin.rpc('solicitud_metodo_predeterminado_v1', {
+          p_cliente: solicitud.usuario_id,
+        });
+        if (errorFuente) return await rechazar('No se pudo consultar el método predeterminado', 500);
+        if (!fuente) return await rechazar('El cliente necesita un método predeterminado activo', 422);
+        paymentSourceId = fuente;
+      } else if (paymentSourceId) {
         // Tiene que ser del cliente de ESTA solicitud, no de quien llama: el
         // admin cobra en nombre del cliente.
         if (!await esDelCliente(admin, paymentSourceId, solicitud.usuario_id)) {
-          return await rechazar('El metodo de pago no es de este cliente', 403);
+          return await rechazar('El método de pago no está disponible para este cliente', 403);
         }
       } else {
         paymentSourceId = await predeterminadoDe(admin, solicitud.usuario_id);
@@ -436,10 +460,15 @@ Deno.serve(async (req) => {
         }
       }
 
+      let usaCuotas = !pagoEnApp;
       if (solicitud.finanzas_version === 1) {
         const fuenteResponse = await fetch(`${BASE_WOMPI}/payment_sources/${paymentSourceId}`, { headers: cabeceraWompi });
         const fuente = (await fuenteResponse.json()).data;
         if (!fuenteResponse.ok || !fuente?.type) return await rechazar('No se pudo verificar el método de pago', 422);
+        if (pagoEnApp && !TIPOS_VALIDOS.includes(fuente.type)) {
+          return await rechazar('El método predeterminado no es compatible con el cobro', 422);
+        }
+        usaCuotas ||= fuente.type === 'CARD';
         const { data: importe, error: errorImporte } = await prepararCobroWompiV1(admin, {
           p_actor: user.id, p_id: solicitud.id, p_recibo: recibo_id ?? null,
             p_revision: cuerpo.finanzas_revision ?? null, p_centavos: cuerpo.monto_cotizado_centavos ?? null,
@@ -466,7 +495,7 @@ Deno.serve(async (req) => {
           amount_in_cents: montoEnCentavos,
           currency: moneda,
           customer_email: correo,
-          payment_method: { installments: 1 },
+          ...(usaCuotas ? { payment_method: { installments: 1 } } : {}),
           reference: referencia,
           payment_source_id: Number(paymentSourceId),
           acceptance_token: tokenAceptacion,

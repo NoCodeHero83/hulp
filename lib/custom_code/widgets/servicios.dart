@@ -90,16 +90,15 @@ class _ServiciosState extends State<Servicios> {
         error = null;
       });
 
-      // Usar la consulta SQL directamente
       final response = await SupaFlow.client.from('categorias').select('''
             id,
             nombre,
-            subcategorias:subcategorias(
+            subcategorias!inner(
               id,
               nombre,
               descripcion,
               categoria_id,
-              servicios:servicios(
+              servicios!inner(
                 id,
                 nombre,
                 descripcion,
@@ -107,26 +106,27 @@ class _ServiciosState extends State<Servicios> {
                 subcategoria_id
               )
             )
-          ''');
+          ''').eq('subcategorias.servicios.estado', 'activo');
 
-      if (response == null) {
-        throw Exception('No se pudieron cargar los datos');
-      }
-
+      if (!mounted) return;
       _processData(response);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         error = 'Error al cargar datos: $e';
       });
     } finally {
-      setState(() {
-        isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
   void _processData(dynamic data) {
     List<Categoria> categoriasTemp = [];
+    final selectedIds = FFAppState().idServiciosList.toSet();
 
     for (var categoriaData in data) {
       Categoria categoria = Categoria(
@@ -155,21 +155,29 @@ class _ServiciosState extends State<Servicios> {
                     ? double.tryParse(servicioData['precio'].toString())
                     : null,
                 subcategoriaId: subcategoriaData['id'],
-              );
+              )..isSelected = selectedIds.remove(servicioData['id']);
               subcategoria.servicios.add(servicio);
             }
           }
 
+          subcategoria.isSelected = subcategoria.servicios.isNotEmpty &&
+              subcategoria.servicios.every((servicio) => servicio.isSelected);
           categoria.subcategorias.add(subcategoria);
         }
       }
 
+      categoria.isSelected = categoria.subcategorias.isNotEmpty &&
+          categoria.subcategorias
+              .every((subcategoria) => subcategoria.isSelected);
       categoriasTemp.add(categoria);
     }
 
     setState(() {
       categorias = categoriasTemp;
     });
+    if (selectedIds.isNotEmpty) {
+      _updateAppState();
+    }
   }
 
   void _onCategoriaChanged(Categoria categoria, bool? value) {
