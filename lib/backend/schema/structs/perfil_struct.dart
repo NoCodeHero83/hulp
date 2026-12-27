@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 // ignore_for_file: unnecessary_getters_setters
 
 import '/backend/schema/util/schema_util.dart';
@@ -8,6 +9,7 @@ import '/flutter_flow/flutter_flow_util.dart';
 class PerfilStruct extends BaseStruct {
   PerfilStruct({
     String? foto,
+    String? nombreCompleto,
     String? nombres,
     String? apellidos,
     String? tipodocumento,
@@ -28,6 +30,7 @@ class PerfilStruct extends BaseStruct {
     String? contrasena,
     List<String>? redesSociales,
   })  : _foto = foto,
+        _nombreCompleto = nombreCompleto,
         _nombres = nombres,
         _apellidos = apellidos,
         _tipodocumento = tipodocumento,
@@ -54,6 +57,11 @@ class PerfilStruct extends BaseStruct {
   set foto(String? val) => _foto = val;
 
   bool hasFoto() => _foto != null;
+
+  String? _nombreCompleto;
+  String get nombreCompleto =>
+      nombreCompletoDePerfil(_nombreCompleto, _nombres, _apellidos);
+  set nombreCompleto(String? valor) => _nombreCompleto = valor;
 
   // "nombres" field.
   String? _nombres;
@@ -206,6 +214,7 @@ class PerfilStruct extends BaseStruct {
 
   static PerfilStruct fromMap(Map<String, dynamic> data) => PerfilStruct(
         foto: data['foto'] as String?,
+        nombreCompleto: data['nombre_completo'] as String?,
         nombres: data['nombres'] as String?,
         apellidos: data['apellidos'] as String?,
         tipodocumento: data['tipodocumento'] as String?,
@@ -238,6 +247,7 @@ class PerfilStruct extends BaseStruct {
 
   Map<String, dynamic> toMap() => {
         'foto': _foto,
+        'nombre_completo': _nombreCompleto,
         'nombres': _nombres,
         'apellidos': _apellidos,
         'tipodocumento': _tipodocumento,
@@ -265,6 +275,7 @@ class PerfilStruct extends BaseStruct {
           _foto,
           ParamType.String,
         ),
+        'nombre_completo': serializeParam(_nombreCompleto, ParamType.String),
         'nombres': serializeParam(
           _nombres,
           ParamType.String,
@@ -353,6 +364,8 @@ class PerfilStruct extends BaseStruct {
           ParamType.String,
           false,
         ),
+        nombreCompleto:
+            deserializeParam(data['nombre_completo'], ParamType.String, false),
         nombres: deserializeParam(
           data['nombres'],
           ParamType.String,
@@ -460,6 +473,7 @@ class PerfilStruct extends BaseStruct {
     const listEquality = ListEquality();
     return other is PerfilStruct &&
         foto == other.foto &&
+        nombreCompleto == other.nombreCompleto &&
         nombres == other.nombres &&
         apellidos == other.apellidos &&
         tipodocumento == other.tipodocumento &&
@@ -484,6 +498,7 @@ class PerfilStruct extends BaseStruct {
   @override
   int get hashCode => const ListEquality().hash([
         foto,
+        nombreCompleto,
         nombres,
         apellidos,
         tipodocumento,
@@ -507,6 +522,7 @@ class PerfilStruct extends BaseStruct {
 }
 
 PerfilStruct createPerfilStruct({
+  String? nombreCompleto,
   String? foto,
   String? nombres,
   String? apellidos,
@@ -526,6 +542,7 @@ PerfilStruct createPerfilStruct({
   String? contrasena,
 }) =>
     PerfilStruct(
+      nombreCompleto: nombreCompleto,
       foto: foto,
       nombres: nombres,
       apellidos: apellidos,

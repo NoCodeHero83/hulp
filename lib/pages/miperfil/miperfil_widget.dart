@@ -394,11 +394,7 @@ class _IdentidadCuenta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nombre = [usuario?.nombres, usuario?.apellidos]
-        .whereType<String>()
-        .map((parte) => parte.trim())
-        .where((parte) => parte.isNotEmpty)
-        .join(' ');
+    final nombre = usuario?.nombreVisible ?? '';
     final foto = usuario?.fotoPerfilUrl?.trim();
     const avatarVacio = ColoredBox(
       color: HulpColors.brandSoft,

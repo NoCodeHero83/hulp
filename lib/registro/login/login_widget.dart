@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/nueva_version_widget.dart';
@@ -163,10 +164,13 @@ class _LoginWidgetState extends State<LoginWidget> {
                 : correoApple;
 
         FFAppState().registroExterno = true;
-        FFAppState().registroHojaVida = null;
+        FFAppState().reiniciarRegistroProveedor();
         FFAppState().updateRegistroStruct((registro) {
-          registro.nombres = metadata['given_name']?.toString() ?? '';
-          registro.apellidos = metadata['family_name']?.toString() ?? '';
+          registro.nombreCompleto = nombreCompletoDePerfil(
+            metadata['full_name']?.toString() ?? metadata['name']?.toString(),
+            metadata['given_name']?.toString(),
+            metadata['family_name']?.toString(),
+          );
           registro.correo = correoUtilizable;
         });
 
@@ -247,7 +251,7 @@ class _LoginWidgetState extends State<LoginWidget> {
   void _openRegistration() {
     // Un registro normal no debe heredar un registro con Apple incompleto.
     FFAppState().registroExterno = false;
-    FFAppState().registroHojaVida = null;
+    FFAppState().reiniciarRegistroProveedor();
     context.pushNamed(Registro1Widget.routeName);
   }
 

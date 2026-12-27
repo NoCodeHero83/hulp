@@ -10,9 +10,13 @@ import '/custom_code/widgets/index.dart' as custom_widgets;
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
 import '/registro/hoja_vida_registro.dart';
+import '/registro/registro_proveedor_datos.dart';
+import '/registro/registro_estilo.dart';
+import '/flutter_flow/hulp_colors.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -68,6 +72,25 @@ class _Registro2WidgetState extends State<Registro2Widget> {
     return false;
   }
 
+  String? _errorArchivoCertificacion() {
+    if (_model.siCertificacionValue != true) return null;
+    for (var index = 0; index < _model.certificacioness.length; index++) {
+      if (_model.certificacioness[index].linkarchivo.trim().isEmpty) {
+        return 'Adjunta el archivo de la certificación ${index + 1}.';
+      }
+    }
+    return null;
+  }
+
+  void _mostrarErrorValidacion(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: FlutterFlowTheme.of(context).error,
+      ),
+    );
+  }
+
   Widget _campoHojaVida(BuildContext context) {
     final tema = FlutterFlowTheme.of(context);
     final archivo = FFAppState().registroHojaVida;
@@ -87,7 +110,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
             label: Text(
                 archivo == null ? 'Subir PDF o foto' : 'Reemplazar archivo'),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 62),
+              minimumSize: const Size(0, 48),
               backgroundColor: const Color(0xFFEFF6F1),
               foregroundColor: tema.primary,
               side: BorderSide(
@@ -148,8 +171,10 @@ class _Registro2WidgetState extends State<Registro2Widget> {
       safeSetState(() {});
     });
 
-    _model.yearexperienceTextController ??=
-        TextEditingController(text: FFAppState().registro.anosexp.toString());
+    final perfil = FFAppState().registro;
+    _model.yearexperienceTextController ??= TextEditingController(
+      text: perfil.hasAnosexp() ? perfil.anosexp.toString() : null,
+    );
     _model.yearexperienceFocusNode ??= FocusNode();
 
     _model.inputNITTextController ??=
@@ -233,7 +258,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                   autovalidateMode: AutovalidateMode.disabled,
                   child: Padding(
                     padding:
-                        EdgeInsetsDirectional.fromSTEB(16.0, 16.0, 16.0, 0.0),
+                        EdgeInsetsDirectional.fromSTEB(6.0, 16.0, 6.0, 0.0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.start,
@@ -250,7 +275,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                 children: [
                                   TextSpan(
                                     text:
-                                        'Paso 2 - Experiencia Laboral y Certificaciones',
+                                        'Paso 2 · Experiencia laboral y certificaciones',
                                     style: FlutterFlowTheme.of(context)
                                         .bodyMedium
                                         .override(
@@ -326,7 +351,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                     ),
                                     color: FlutterFlowTheme.of(context)
                                         .secondaryText,
-                                    fontSize: 16.0,
+                                    fontSize: 14.0,
                                     letterSpacing: 0.0,
                                     fontWeight: FlutterFlowTheme.of(context)
                                         .bodyMedium
@@ -345,23 +370,42 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                 10.0, 24.0, 10.0, 0.0),
                             child: Container(
                               width: MediaQuery.sizeOf(context).width * 1.0,
-                              child: TextFormField(
-                                controller: _model.yearexperienceTextController,
-                                focusNode: _model.yearexperienceFocusNode,
-                                onChanged: (_) => EasyDebounce.debounce(
-                                  '_model.yearexperienceTextController',
-                                  Duration(milliseconds: 100),
-                                  () => safeSetState(() {}),
-                                ),
-                                autofocus: false,
-                                obscureText: false,
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  labelText: 'Años de experiencia *',
-                                  labelStyle: FlutterFlowTheme.of(context)
-                                      .labelMedium
-                                      .override(
-                                        font: GoogleFonts.inter(
+                              child: EtiquetaCampoRegistro(
+                                etiqueta: 'Años de experiencia *',
+                                child: TextFormField(
+                                  controller:
+                                      _model.yearexperienceTextController,
+                                  focusNode: _model.yearexperienceFocusNode,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  onChanged: (_) => EasyDebounce.debounce(
+                                    '_model.yearexperienceTextController',
+                                    Duration(milliseconds: 100),
+                                    () => safeSetState(() {}),
+                                  ),
+                                  autofocus: false,
+                                  obscureText: false,
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 12),
+                                    hintText: 'Ej. 3',
+                                    labelStyle: FlutterFlowTheme.of(context)
+                                        .labelMedium
+                                        .override(
+                                          font: GoogleFonts.inter(
+                                            fontWeight:
+                                                FlutterFlowTheme.of(context)
+                                                    .labelMedium
+                                                    .fontWeight,
+                                            fontStyle:
+                                                FlutterFlowTheme.of(context)
+                                                    .labelMedium
+                                                    .fontStyle,
+                                          ),
+                                          letterSpacing: 0.0,
                                           fontWeight:
                                               FlutterFlowTheme.of(context)
                                                   .labelMedium
@@ -371,73 +415,70 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                   .labelMedium
                                                   .fontStyle,
                                         ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: Color(0xFFDADADA),
+                                        width: 1.0,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12.0),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: FlutterFlowTheme.of(context)
+                                            .primary,
+                                        width: 0.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12.0),
+                                    ),
+                                    errorBorder: OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color:
+                                            FlutterFlowTheme.of(context).error,
+                                        width: 0.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12.0),
+                                    ),
+                                    focusedErrorBorder: OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color:
+                                            FlutterFlowTheme.of(context).error,
+                                        width: 0.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12.0),
+                                    ),
+                                    filled: true,
+                                    fillColor: HulpColors.inputSurface,
+                                  ),
+                                  style: FlutterFlowTheme.of(context)
+                                      .bodyMedium
+                                      .override(
+                                        font: GoogleFonts.inter(
+                                          fontWeight:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontWeight,
+                                          fontStyle:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontStyle,
+                                        ),
+                                        color: FlutterFlowTheme.of(context)
+                                            .primaryText,
+                                        fontSize: 16.0,
                                         letterSpacing: 0.0,
                                         fontWeight: FlutterFlowTheme.of(context)
-                                            .labelMedium
+                                            .bodyMedium
                                             .fontWeight,
                                         fontStyle: FlutterFlowTheme.of(context)
-                                            .labelMedium
+                                            .bodyMedium
                                             .fontStyle,
                                       ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(
-                                      color: Color(0xFFB7B1A7),
-                                      width: 0.5,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20.0),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(
-                                      color:
-                                          FlutterFlowTheme.of(context).primary,
-                                      width: 0.5,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20.0),
-                                  ),
-                                  errorBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
-                                      width: 0.5,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20.0),
-                                  ),
-                                  focusedErrorBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(
-                                      color: FlutterFlowTheme.of(context).error,
-                                      width: 0.5,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20.0),
-                                  ),
-                                  filled: true,
-                                  fillColor: FlutterFlowTheme.of(context)
-                                      .primaryBackground,
+                                  cursorColor:
+                                      FlutterFlowTheme.of(context).primaryText,
+                                  validator: _model
+                                      .yearexperienceTextControllerValidator
+                                      .asValidator(context),
                                 ),
-                                style: FlutterFlowTheme.of(context)
-                                    .bodyMedium
-                                    .override(
-                                      font: GoogleFonts.inter(
-                                        fontWeight: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .fontWeight,
-                                        fontStyle: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .fontStyle,
-                                      ),
-                                      color: FlutterFlowTheme.of(context)
-                                          .secondaryText,
-                                      letterSpacing: 0.0,
-                                      fontWeight: FlutterFlowTheme.of(context)
-                                          .bodyMedium
-                                          .fontWeight,
-                                      fontStyle: FlutterFlowTheme.of(context)
-                                          .bodyMedium
-                                          .fontStyle,
-                                    ),
-                                cursorColor:
-                                    FlutterFlowTheme.of(context).primaryText,
-                                validator: _model
-                                    .yearexperienceTextControllerValidator
-                                    .asValidator(context),
                               ),
                             ),
                           ),
@@ -454,34 +495,38 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Align(
-                                    alignment: AlignmentDirectional(-1.0, 0.0),
-                                    child: Padding(
-                                      padding: EdgeInsetsDirectional.fromSTEB(
-                                          10.0, 0.0, 10.0, 0.0),
-                                      child: Text(
-                                        '¿Tienes certificaciones?',
-                                        style: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .override(
-                                              font: GoogleFonts.inter(
+                                  Flexible(
+                                    child: Align(
+                                      alignment:
+                                          AlignmentDirectional(-1.0, 0.0),
+                                      child: Padding(
+                                        padding: EdgeInsetsDirectional.fromSTEB(
+                                            10.0, 0.0, 10.0, 0.0),
+                                        child: Text(
+                                          '¿Tienes certificaciones?',
+                                          style: FlutterFlowTheme.of(context)
+                                              .bodyMedium
+                                              .override(
+                                                font: GoogleFonts.inter(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontStyle:
+                                                      FlutterFlowTheme.of(
+                                                              context)
+                                                          .bodyMedium
+                                                          .fontStyle,
+                                                ),
+                                                color:
+                                                    FlutterFlowTheme.of(context)
+                                                        .primaryText,
+                                                fontSize: 18.0,
+                                                letterSpacing: 0.0,
                                                 fontWeight: FontWeight.w600,
                                                 fontStyle:
                                                     FlutterFlowTheme.of(context)
                                                         .bodyMedium
                                                         .fontStyle,
                                               ),
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .primaryText,
-                                              fontSize: 18.0,
-                                              letterSpacing: 0.0,
-                                              fontWeight: FontWeight.w600,
-                                              fontStyle:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .fontStyle,
-                                            ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -502,7 +547,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -585,7 +630,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -697,7 +742,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                             FlutterFlowTheme.of(
                                                                     context)
                                                                 .secondaryText,
-                                                        fontSize: 16.0,
+                                                        fontSize: 14.0,
                                                         letterSpacing: 0.0,
                                                         fontWeight:
                                                             FontWeight.normal,
@@ -744,11 +789,11 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                             .secondaryBackground,
                                                         borderRadius:
                                                             BorderRadius
-                                                                .circular(20.0),
+                                                                .circular(12.0),
                                                         border: Border.all(
                                                           color: FlutterFlowTheme
                                                                   .of(context)
-                                                              .tertiary,
+                                                              .bordesTextField,
                                                         ),
                                                       ),
                                                       child: Padding(
@@ -769,11 +814,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                   MainAxisAlignment
                                                                       .spaceBetween,
                                                               children: [
-                                                                Align(
-                                                                  alignment:
-                                                                      AlignmentDirectional(
-                                                                          -1.0,
-                                                                          0.0),
+                                                                Flexible(
                                                                   child:
                                                                       Padding(
                                                                     padding: EdgeInsetsDirectional
@@ -887,9 +928,17 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                       certIndex,
                                                                   titulo:
                                                                       'Nombre de la entidad *',
+                                                                  pista:
+                                                                      'Ej. SENA',
                                                                   initialValue:
                                                                       certItem
                                                                           .nombreentidad,
+                                                                  validator:
+                                                                      (valor) =>
+                                                                          validarCampoObligatorioRegistro(
+                                                                    valor,
+                                                                    'el nombre de la entidad',
+                                                                  ),
                                                                   action:
                                                                       (texto) async {
                                                                     _model
@@ -924,9 +973,17 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                       certIndex,
                                                                   titulo:
                                                                       'Titulo obtenido *',
+                                                                  pista:
+                                                                      'Ej. Técnico en electricidad',
                                                                   initialValue:
                                                                       certItem
                                                                           .titulo,
+                                                                  validator:
+                                                                      (valor) =>
+                                                                          validarCampoObligatorioRegistro(
+                                                                    valor,
+                                                                    'el título obtenido',
+                                                                  ),
                                                                   action:
                                                                       (texto) async {
                                                                     _model
@@ -993,7 +1050,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                           child: Padding(
                                             padding:
                                                 EdgeInsetsDirectional.fromSTEB(
-                                                    25.0, 16.0, 25.0, 0.0),
+                                                    10.0, 16.0, 10.0, 0.0),
                                             child: FFButtonWidget(
                                               onPressed: () async {
                                                 _model.addToCertificacioness(
@@ -1004,7 +1061,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 ));
                                                 safeSetState(() {});
                                               },
-                                              text: 'Agregar',
+                                              text: 'Agregar certificación',
                                               icon: Icon(
                                                 Icons.add,
                                                 size: 24.0,
@@ -1014,7 +1071,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                     MediaQuery.sizeOf(context)
                                                             .width *
                                                         1.0,
-                                                height: 40.0,
+                                                height: 48.0,
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
                                                         16.0, 0.0, 16.0, 0.0),
@@ -1022,9 +1079,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                     EdgeInsetsDirectional
                                                         .fromSTEB(
                                                             0.0, 0.0, 0.0, 0.0),
-                                                color:
-                                                    FlutterFlowTheme.of(context)
-                                                        .primary,
+                                                color: HulpColors.brandSoft,
                                                 textStyle: FlutterFlowTheme.of(
                                                         context)
                                                     .titleSmall
@@ -1041,10 +1096,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                 .titleSmall
                                                                 .fontStyle,
                                                       ),
-                                                      color:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .energia,
+                                                      color: HulpColors.brand,
                                                       letterSpacing: 0.0,
                                                       fontWeight:
                                                           FlutterFlowTheme.of(
@@ -1065,7 +1117,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                   width: 1.0,
                                                 ),
                                                 borderRadius:
-                                                    BorderRadius.circular(20.0),
+                                                    BorderRadius.circular(12.0),
                                               ),
                                             ),
                                           ),
@@ -1140,7 +1192,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -1222,7 +1274,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -1337,7 +1389,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                             FlutterFlowTheme.of(
                                                                     context)
                                                                 .secondaryText,
-                                                        fontSize: 16.0,
+                                                        fontSize: 14.0,
                                                         letterSpacing: 0.0,
                                                         fontWeight:
                                                             FontWeight.normal,
@@ -1380,12 +1432,11 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                           .secondaryBackground,
                                                       borderRadius:
                                                           BorderRadius.circular(
-                                                              20.0),
+                                                              12.0),
                                                       border: Border.all(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .tertiary,
+                                                        color: FlutterFlowTheme
+                                                                .of(context)
+                                                            .bordesTextField,
                                                       ),
                                                     ),
                                                     child: Padding(
@@ -1406,11 +1457,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                 MainAxisAlignment
                                                                     .spaceBetween,
                                                             children: [
-                                                              Align(
-                                                                alignment:
-                                                                    AlignmentDirectional(
-                                                                        -1.0,
-                                                                        0.0),
+                                                              Flexible(
                                                                 child: Padding(
                                                                   padding: EdgeInsetsDirectional
                                                                       .fromSTEB(
@@ -1523,10 +1570,18 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                 index:
                                                                     referenciaslistIndex,
                                                                 titulo:
-                                                                    'Nombre',
+                                                                    'Nombre *',
+                                                                pista:
+                                                                    'Ej. Juan Pérez',
                                                                 initialValue:
                                                                     referenciaslistItem
                                                                         .nombres,
+                                                                validator:
+                                                                    (valor) =>
+                                                                        validarCampoObligatorioRegistro(
+                                                                  valor,
+                                                                  'el nombre de la referencia',
+                                                                ),
                                                                 action:
                                                                     (texto) async {
                                                                   _model
@@ -1561,10 +1616,25 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                 index:
                                                                     referenciaslistIndex,
                                                                 titulo:
-                                                                    'Telefono',
+                                                                    'Teléfono *',
+                                                                pista:
+                                                                    'Ej. 3001234567',
                                                                 initialValue:
                                                                     referenciaslistItem
                                                                         .telefono,
+                                                                validator:
+                                                                    (valor) =>
+                                                                        validarTelefonoContactoRegistro(
+                                                                  valor,
+                                                                  FFAppState()
+                                                                      .registro
+                                                                      .telefono,
+                                                                  etiqueta:
+                                                                      'de referencia',
+                                                                ),
+                                                                teclado:
+                                                                    TextInputType
+                                                                        .phone,
                                                                 action:
                                                                     (texto) async {
                                                                   _model
@@ -1599,10 +1669,18 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                                 index:
                                                                     referenciaslistIndex,
                                                                 titulo:
-                                                                    'Relación',
+                                                                    'Relación *',
+                                                                pista:
+                                                                    'Ej. Supervisor de obra',
                                                                 initialValue:
                                                                     referenciaslistItem
                                                                         .relacion,
+                                                                validator:
+                                                                    (valor) =>
+                                                                        validarCampoObligatorioRegistro(
+                                                                  valor,
+                                                                  'la relación de la referencia',
+                                                                ),
                                                                 action:
                                                                     (texto) async {
                                                                   _model
@@ -1634,7 +1712,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                           child: Padding(
                                             padding:
                                                 EdgeInsetsDirectional.fromSTEB(
-                                                    25.0, 16.0, 25.0, 0.0),
+                                                    10.0, 16.0, 10.0, 0.0),
                                             child: FFButtonWidget(
                                               onPressed: () async {
                                                 _model.addToReferencias(
@@ -1645,7 +1723,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 ));
                                                 safeSetState(() {});
                                               },
-                                              text: 'Agregar',
+                                              text: 'Agregar referencia',
                                               icon: Icon(
                                                 Icons.add,
                                                 size: 24.0,
@@ -1655,7 +1733,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                     MediaQuery.sizeOf(context)
                                                             .width *
                                                         1.0,
-                                                height: 40.0,
+                                                height: 48.0,
                                                 padding: EdgeInsetsDirectional
                                                     .fromSTEB(
                                                         16.0, 0.0, 16.0, 0.0),
@@ -1663,41 +1741,36 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                     EdgeInsetsDirectional
                                                         .fromSTEB(
                                                             0.0, 0.0, 0.0, 0.0),
-                                                color:
-                                                    FlutterFlowTheme.of(context)
-                                                        .primary,
-                                                textStyle:
-                                                    FlutterFlowTheme.of(context)
-                                                        .titleSmall
-                                                        .override(
-                                                          font:
-                                                              GoogleFonts.inter(
-                                                            fontWeight:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .titleSmall
-                                                                    .fontWeight,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .titleSmall
-                                                                    .fontStyle,
-                                                          ),
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .primaryBackground,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .titleSmall
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .titleSmall
-                                                                  .fontStyle,
-                                                        ),
+                                                color: HulpColors.brandSoft,
+                                                textStyle: FlutterFlowTheme.of(
+                                                        context)
+                                                    .titleSmall
+                                                    .override(
+                                                      font: GoogleFonts.inter(
+                                                        fontWeight:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .titleSmall
+                                                                .fontWeight,
+                                                        fontStyle:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .titleSmall
+                                                                .fontStyle,
+                                                      ),
+                                                      color: HulpColors.brand,
+                                                      letterSpacing: 0.0,
+                                                      fontWeight:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .titleSmall
+                                                              .fontWeight,
+                                                      fontStyle:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .titleSmall
+                                                              .fontStyle,
+                                                    ),
                                                 elevation: 0.0,
                                                 borderSide: BorderSide(
                                                   color: FlutterFlowTheme.of(
@@ -1706,7 +1779,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                   width: 1.0,
                                                 ),
                                                 borderRadius:
-                                                    BorderRadius.circular(20.0),
+                                                    BorderRadius.circular(12.0),
                                               ),
                                             ),
                                           ),
@@ -1781,7 +1854,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -1861,7 +1934,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          20.0),
+                                                          12.0),
                                                 ),
                                               ),
                                               unselectedWidgetColor:
@@ -1943,17 +2016,8 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                   child: Container(
                                     width:
                                         MediaQuery.sizeOf(context).width * 1.0,
-                                    decoration: BoxDecoration(
-                                      color: FlutterFlowTheme.of(context)
-                                          .secondaryBackground,
-                                      borderRadius: BorderRadius.circular(20.0),
-                                      border: Border.all(
-                                        color: FlutterFlowTheme.of(context)
-                                            .tertiary,
-                                      ),
-                                    ),
                                     child: Padding(
-                                      padding: EdgeInsets.all(8.0),
+                                      padding: EdgeInsets.zero,
                                       child: Column(
                                         mainAxisSize: MainAxisSize.max,
                                         crossAxisAlignment:
@@ -1971,151 +2035,160 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                                     MediaQuery.sizeOf(context)
                                                             .width *
                                                         1.0,
-                                                child: TextFormField(
-                                                  controller: _model
-                                                      .inputNITTextController,
-                                                  focusNode:
-                                                      _model.inputNITFocusNode,
-                                                  onChanged: (_) =>
-                                                      EasyDebounce.debounce(
-                                                    '_model.inputNITTextController',
-                                                    Duration(milliseconds: 100),
-                                                    () => safeSetState(() {}),
-                                                  ),
-                                                  autofocus: false,
-                                                  obscureText: false,
-                                                  decoration: InputDecoration(
-                                                    isDense: true,
-                                                    labelText: 'Ingresa el NIT',
-                                                    labelStyle: FlutterFlowTheme
-                                                            .of(context)
-                                                        .labelMedium
+                                                child: EtiquetaCampoRegistro(
+                                                  etiqueta: 'Ingresa el NIT *',
+                                                  child: TextFormField(
+                                                    controller: _model
+                                                        .inputNITTextController,
+                                                    focusNode: _model
+                                                        .inputNITFocusNode,
+                                                    keyboardType:
+                                                        TextInputType.number,
+                                                    inputFormatters: [
+                                                      FilteringTextInputFormatter
+                                                          .digitsOnly,
+                                                    ],
+                                                    onChanged: (_) =>
+                                                        EasyDebounce.debounce(
+                                                      '_model.inputNITTextController',
+                                                      Duration(
+                                                          milliseconds: 100),
+                                                      () => safeSetState(() {}),
+                                                    ),
+                                                    autofocus: false,
+                                                    obscureText: false,
+                                                    decoration: InputDecoration(
+                                                      isDense: true,
+                                                      contentPadding:
+                                                          EdgeInsets.symmetric(
+                                                              horizontal: 14,
+                                                              vertical: 12),
+                                                      hintText:
+                                                          'Ej. 900123456 o 9001234567',
+                                                      labelStyle:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .labelMedium
+                                                              .override(
+                                                                font:
+                                                                    GoogleFonts
+                                                                        .inter(
+                                                                  fontWeight: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .labelMedium
+                                                                      .fontWeight,
+                                                                  fontStyle: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .labelMedium
+                                                                      .fontStyle,
+                                                                ),
+                                                                color: FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .primaryText,
+                                                                fontSize: 16.0,
+                                                                letterSpacing:
+                                                                    0.0,
+                                                                fontWeight: FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .labelMedium
+                                                                    .fontWeight,
+                                                                fontStyle: FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .labelMedium
+                                                                    .fontStyle,
+                                                              ),
+                                                      enabledBorder:
+                                                          OutlineInputBorder(
+                                                        borderSide: BorderSide(
+                                                          color:
+                                                              Color(0xFFB7B1A7),
+                                                          width: 0.5,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12.0),
+                                                      ),
+                                                      focusedBorder:
+                                                          OutlineInputBorder(
+                                                        borderSide: BorderSide(
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .primary,
+                                                          width: 0.5,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12.0),
+                                                      ),
+                                                      errorBorder:
+                                                          OutlineInputBorder(
+                                                        borderSide: BorderSide(
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .error,
+                                                          width: 0.5,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12.0),
+                                                      ),
+                                                      focusedErrorBorder:
+                                                          OutlineInputBorder(
+                                                        borderSide: BorderSide(
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .error,
+                                                          width: 0.5,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12.0),
+                                                      ),
+                                                      filled: true,
+                                                      fillColor: HulpColors
+                                                          .inputSurface,
+                                                    ),
+                                                    style: FlutterFlowTheme.of(
+                                                            context)
+                                                        .bodyMedium
                                                         .override(
                                                           font:
                                                               GoogleFonts.inter(
                                                             fontWeight:
                                                                 FlutterFlowTheme.of(
                                                                         context)
-                                                                    .labelMedium
+                                                                    .bodyMedium
                                                                     .fontWeight,
                                                             fontStyle:
                                                                 FlutterFlowTheme.of(
                                                                         context)
-                                                                    .labelMedium
+                                                                    .bodyMedium
                                                                     .fontStyle,
                                                           ),
                                                           color: FlutterFlowTheme
                                                                   .of(context)
-                                                              .secondaryText,
+                                                              .primaryText,
                                                           fontSize: 16.0,
                                                           letterSpacing: 0.0,
                                                           fontWeight:
                                                               FlutterFlowTheme.of(
                                                                       context)
-                                                                  .labelMedium
+                                                                  .bodyMedium
                                                                   .fontWeight,
                                                           fontStyle:
                                                               FlutterFlowTheme.of(
                                                                       context)
-                                                                  .labelMedium
+                                                                  .bodyMedium
                                                                   .fontStyle,
                                                         ),
-                                                    enabledBorder:
-                                                        OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                        color:
-                                                            Color(0xFFB7B1A7),
-                                                        width: 0.5,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                    ),
-                                                    focusedBorder:
-                                                        OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .primary,
-                                                        width: 0.5,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                    ),
-                                                    errorBorder:
-                                                        OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .error,
-                                                        width: 0.5,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                    ),
-                                                    focusedErrorBorder:
-                                                        OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .error,
-                                                        width: 0.5,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20.0),
-                                                    ),
-                                                    filled: true,
-                                                    fillColor:
+                                                    cursorColor:
                                                         FlutterFlowTheme.of(
                                                                 context)
-                                                            .primaryBackground,
+                                                            .primaryText,
+                                                    validator: _model
+                                                        .inputNITTextControllerValidator
+                                                        .asValidator(context),
                                                   ),
-                                                  style: FlutterFlowTheme.of(
-                                                          context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font: GoogleFonts.inter(
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        color:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .secondaryText,
-                                                        fontSize: 16.0,
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontWeight,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                                  cursorColor:
-                                                      FlutterFlowTheme.of(
-                                                              context)
-                                                          .primaryText,
-                                                  validator: _model
-                                                      .inputNITTextControllerValidator
-                                                      .asValidator(context),
                                                 ),
                                               ),
                                             ),
@@ -2196,7 +2269,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                           ),
                                           color: FlutterFlowTheme.of(context)
                                               .secondaryText,
-                                          fontSize: 16.0,
+                                          fontSize: 14.0,
                                           letterSpacing: 0.0,
                                           fontWeight: FontWeight.normal,
                                           fontStyle:
@@ -2211,6 +2284,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                           ),
                         ),
                         Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(),
                           child: custom_widgets.Servicios(
                             width: MediaQuery.sizeOf(context).width * 1.0,
@@ -2223,10 +2297,19 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                 ),
                 Padding(
                   padding:
-                      EdgeInsetsDirectional.fromSTEB(40.0, 20.0, 40.0, 36.0),
+                      EdgeInsetsDirectional.fromSTEB(16.0, 20.0, 16.0, 36.0),
                   child: FFButtonWidget(
                     onPressed: () async {
                       if (_seleccionandoHojaVida || !_validarHojaVida()) return;
+                      if (!(_model.formKey.currentState?.validate() ?? false)) {
+                        return;
+                      }
+                      final errorArchivoCertificacion =
+                          _errorArchivoCertificacion();
+                      if (errorArchivoCertificacion != null) {
+                        _mostrarErrorValidacion(errorArchivoCertificacion);
+                        return;
+                      }
                       if (((_model.siCertificacionValue == true) &&
                               (_model.certificacioness.isNotEmpty)) ||
                           (_model.noCertificacionValue == true)) {
@@ -2394,7 +2477,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                     text: 'Siguiente',
                     options: FFButtonOptions(
                       width: MediaQuery.sizeOf(context).width * 1.0,
-                      height: 44.0,
+                      height: 48.0,
                       padding:
                           EdgeInsetsDirectional.fromSTEB(16.0, 0.0, 16.0, 0.0),
                       iconPadding:
@@ -2418,7 +2501,7 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                 .fontStyle,
                           ),
                       elevation: 0.0,
-                      borderRadius: BorderRadius.circular(20.0),
+                      borderRadius: BorderRadius.circular(12.0),
                     ),
                   ),
                 ),

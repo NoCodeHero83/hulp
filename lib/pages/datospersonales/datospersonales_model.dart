@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/men_widget.dart';
@@ -24,25 +25,8 @@ class DatospersonalesModel extends FlutterFlowModel<DatospersonalesWidget> {
   FocusNode? nombreFocusNode;
   TextEditingController? nombreTextController;
   String? Function(BuildContext, String?)? nombreTextControllerValidator;
-  String? _nombreTextControllerValidator(BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Nombre es obligatorio';
-    }
-
-    return null;
-  }
-
-  // State field(s) for apellido widget.
-  FocusNode? apellidoFocusNode;
-  TextEditingController? apellidoTextController;
-  String? Function(BuildContext, String?)? apellidoTextControllerValidator;
-  String? _apellidoTextControllerValidator(BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Apellido es obligatorio';
-    }
-
-    return null;
-  }
+  String? _nombreTextControllerValidator(BuildContext context, String? val) =>
+      validarNombreCompleto(val);
 
   // State field(s) for tipoDocumento widget.
   String? tipoDocumentoValue;
@@ -85,7 +69,6 @@ class DatospersonalesModel extends FlutterFlowModel<DatospersonalesWidget> {
   void initState(BuildContext context) {
     menModel = createModel(context, () => MenModel());
     nombreTextControllerValidator = _nombreTextControllerValidator;
-    apellidoTextControllerValidator = _apellidoTextControllerValidator;
     numeroDocumentoTextControllerValidator =
         _numeroDocumentoTextControllerValidator;
     telefonoTextControllerValidator = _telefonoTextControllerValidator;
@@ -96,9 +79,6 @@ class DatospersonalesModel extends FlutterFlowModel<DatospersonalesWidget> {
     menModel.dispose();
     nombreFocusNode?.dispose();
     nombreTextController?.dispose();
-
-    apellidoFocusNode?.dispose();
-    apellidoTextController?.dispose();
 
     numeroDocumentoFocusNode?.dispose();
     numeroDocumentoTextController?.dispose();

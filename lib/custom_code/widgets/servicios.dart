@@ -439,18 +439,21 @@ class _ServiciosState extends State<Servicios> {
       color: HulpColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: HulpColors.border),
       ),
       child: Column(
         children: [
           Container(
-            height: 3,
+            height: 1,
             width: double.infinity,
             color: HulpColors.brand,
           ),
           // Header de la categoría
           ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            horizontalTitleGap: 12,
             leading: Checkbox(
               value: categoria.isSelected,
               onChanged: (value) => _onCategoriaChanged(categoria, value),
@@ -501,17 +504,20 @@ class _ServiciosState extends State<Servicios> {
       color: HulpColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: HulpColors.border),
       ),
       child: Column(
         children: [
           Container(
-            height: 3,
+            height: 1,
             width: double.infinity,
             color: HulpColors.brand,
           ),
           ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            horizontalTitleGap: 12,
             leading: Checkbox(
               value: subcategoria.isSelected,
               onChanged: (value) => _onSubcategoriaChanged(subcategoria, value),
@@ -565,6 +571,9 @@ class _ServiciosState extends State<Servicios> {
         side: const BorderSide(color: HulpColors.border),
       ),
       child: ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        horizontalTitleGap: 12,
         leading: Checkbox(
           value: servicio.isSelected,
           onChanged: (value) => _onServicioChanged(servicio, value),

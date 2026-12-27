@@ -1,4 +1,3 @@
-import '/components/men_widget.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_pdf_viewer.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -109,18 +108,12 @@ class _TerminosycondicionesWidgetState
                       color: FlutterFlowTheme.of(context).secondaryBackground,
                     ),
                     child: FlutterFlowPdfViewer(
-                      assetPath: 'assets/pdfs/Terminos_y_condiciones.pdf',
+                      assetPath:
+                          'assets/pdfs/Terminos_y_Condiciones_Proveedores_HULP_12_2026.pdf',
                       height: 300.0,
                       horizontalScroll: false,
                     ),
                   ),
-                ),
-              ),
-              wrapWithModel(
-                model: _model.menModel,
-                updateCallback: () => safeSetState(() {}),
-                child: MenWidget(
-                  index: 3,
                 ),
               ),
             ],

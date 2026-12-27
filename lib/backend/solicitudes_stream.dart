@@ -9,15 +9,18 @@ class SolicitudesStream extends Stream<List<Map<String, dynamic>>> {
     this.client, {
     Map<String, Object>? filters,
     this.refreshInterval,
+    this.verificarCrucesDirectas = false,
   }) : filters = filters ?? {};
   final SupabaseClient client;
   final Map<String, Object> filters;
   final Duration? refreshInterval;
+  final bool verificarCrucesDirectas;
 
   SolicitudesStream eq(String column, Object value) => SolicitudesStream(
         client,
         filters: {...filters, column: value},
         refreshInterval: refreshInterval,
+        verificarCrucesDirectas: verificarCrucesDirectas,
       );
   SolicitudesStream eqOrNull(String column, Object? value) =>
       value == null ? this : eq(column, value);
@@ -48,7 +51,22 @@ class SolicitudesStream extends Stream<List<Map<String, dynamic>>> {
           for (final f in filters.entries) {
             query = query.eq(f.key, f.value);
           }
-          final rows = await query;
+          var rows = await query;
+          if (verificarCrucesDirectas &&
+              rows.any((row) => row['tipo_asignacion'] == 'directa')) {
+            final cruces =
+                await client.rpc('solicitud_directa_cruces_talento_v1');
+            final bloqueadas = (cruces as List)
+                .map((cruce) => (cruce as Map)['solicitud_id'])
+                .toSet();
+            rows = [
+              for (final row in rows)
+                {
+                  ...row,
+                  if (bloqueadas.contains(row['id'])) 'cruce_horario': true,
+                },
+            ];
+          }
           if (!cancelled &&
               !controller.isClosed &&
               !const DeepCollectionEquality().equals(previous, rows)) {

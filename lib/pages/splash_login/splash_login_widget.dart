@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/auth/base_auth_user_provider.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
@@ -121,11 +122,13 @@ class _SplashLoginWidgetState extends State<SplashLoginWidget> {
           FFAppState().updateRegistroStruct((registro) {
             final metadata =
                 SupaFlow.client.auth.currentUser?.userMetadata ?? const {};
-            if (registro.nombres.isEmpty) {
-              registro.nombres = metadata['given_name']?.toString() ?? '';
-            }
-            if (registro.apellidos.isEmpty) {
-              registro.apellidos = metadata['family_name']?.toString() ?? '';
+            if (registro.nombreCompleto.isEmpty) {
+              registro.nombreCompleto = nombreCompletoDePerfil(
+                metadata['full_name']?.toString() ??
+                    metadata['name']?.toString(),
+                metadata['given_name']?.toString(),
+                metadata['family_name']?.toString(),
+              );
             }
             if (registro.correo.isEmpty &&
                 !currentUserEmail

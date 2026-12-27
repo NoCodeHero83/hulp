@@ -486,7 +486,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
         _PestanaSolicitudesProveedor.entrantes => ['Pendiente'],
         _PestanaSolicitudesProveedor.aceptadas => [
             if (usaTransicionesSprint3) 'Aceptado' else 'Activo',
-            if (usaTransicionesSprint3) 'Activo',
+            if (usaTransicionesSprint3) 'En camino',
             'En curso',
           ],
         _PestanaSolicitudesProveedor.historial => [
@@ -816,6 +816,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
         SupaFlow.client,
         filters: const {'estado': 'entrantes'},
         refreshInterval: const Duration(seconds: 8),
+        verificarCrucesDirectas: true,
       )
           .map((rows) => rows.map(SolicitudesServicioRow.new).toList())
           .publishReplay(maxSize: 1);
@@ -840,10 +841,13 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
         .map((rows) => rows.map(SolicitudesServicioRow.new).toList());
   }
 
-  bool _estadoAzul(String estado) =>
-      estado == 'aceptadas' ||
-      (usaTransicionesSprint3 &&
-          (estado == 'iniciadas' || estado == 'en camino'));
+  (Color, Color) _coloresEstadoAceptado(String estado) => switch (estado) {
+        'aceptadas' || 'iniciadas' =>
+          (const Color(0xFFDAE7F6), const Color(0xFF234875)),
+        'en camino' =>
+          (const Color(0xFFE9E0F6), const Color(0xFF4C3276)),
+        _ => (const Color(0xFFFFF5D6), const Color(0xFF6C4B12)),
+      };
 
   AccionSolicitud? _siguiente(SolicitudesServicioRow solicitud) =>
       siguienteAccionSolicitud(
@@ -858,21 +862,25 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
     if (!_transicionesPendientes.add(solicitud.id)) return;
     safeSetState(() {});
     try {
-      final nueva = await transicionarSolicitud(
+      final resultado = await transicionarSolicitud(
         solicitud.id,
         accion,
         publicacionId: solicitud.getField<String>('publicacion_id'),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(accion.notificacion)),
+          SnackBar(content: Text(accion == AccionSolicitud.aceptar
+              ? 'Solicitud aceptada'
+              : accion.notificacion)),
         );
       }
-      if (nueva && accion != AccionSolicitud.rechazar) {
+      if (resultado.nueva && accion != AccionSolicitud.rechazar) {
         try {
           await SendNotificationUserCall.call(
             userIdSupabase: solicitud.usuarioId,
-            title: accion.notificacion,
+            title: accion == AccionSolicitud.aceptar && resultado.confirmada
+                ? 'Tu solicitud está confirmada'
+                : accion.notificacion,
             message: 'Consulta los detalles de tu solicitud en Hulp.',
           );
         } catch (_) {
@@ -1498,6 +1506,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                       separatorBuilder: (_, __) => SizedBox(height: 9.0),
                                                                                       itemBuilder: (context, serviciosentIndex) {
                                                                                         final serviciosentItem = serviciosent[serviciosentIndex];
+                                                                                        final cruceHorario = serviciosentItem.getField<bool>('cruce_horario') == true;
                                                                                         final tarjetaExpandida = _tarjetasExpandidas.contains('entrantes:${serviciosentItem.id}');
                                                                                         final citaTarjeta = [
                                                                                           if (serviciosentItem.fecha != null) dateTimeFormat('d MMM', serviciosentItem.fecha, locale: FFLocalizations.of(context).languageCode),
@@ -1878,7 +1887,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                             Flexible(
                                                                                                               child: Builder(
                                                                                                                 builder: (context) => FFButtonWidget(
-                                                                                                                  onPressed: usaTransicionesSprint3 && (containerUsuariosRow?.verificado != 'verificado' || _transicionesPendientes.contains(serviciosentItem.id))
+                                                                                                                  onPressed: cruceHorario || (usaTransicionesSprint3 && (containerUsuariosRow?.verificado != 'verificado' || _transicionesPendientes.contains(serviciosentItem.id)))
                                                                                                                       ? null
                                                                                                                       : () async {
                                                                                                                           if (usaTransicionesSprint3) {
@@ -1900,7 +1909,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                                               _model.apiResultwgo21 = await SendNotificationUserCall.call(
                                                                                                                                 userIdSupabase: serviciosentItem.usuarioId,
                                                                                                                                 title: 'Solicitud aceptaada',
-                                                                                                                                message: 'Tu solicitud ha sido aceptada',
+                                                                                                                                message: 'Un proveedor aceptó tu solicitud',
                                                                                                                               );
                                                                                                                             }(),
                                                                                                                           );
@@ -1937,6 +1946,8 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                                     iconPadding: EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
                                                                                                                     iconColor: FlutterFlowTheme.of(context).energia,
                                                                                                                     color: FlutterFlowTheme.of(context).primary,
+                                                                                                                    disabledColor: cruceHorario ? HulpColors.border : null,
+                                                                                                                    disabledTextColor: cruceHorario ? HulpColors.textMuted : null,
                                                                                                                     textStyle: FlutterFlowTheme.of(context).titleSmall.override(
                                                                                                                           font: GoogleFonts.inter(
                                                                                                                             fontWeight: FontWeight.w600,
@@ -1950,7 +1961,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                                         ),
                                                                                                                     elevation: 0.0,
                                                                                                                     borderSide: BorderSide(
-                                                                                                                      color: FlutterFlowTheme.of(context).primary,
+                                                                                                                      color: cruceHorario ? HulpColors.borderStrong : FlutterFlowTheme.of(context).primary,
                                                                                                                       width: 1.0,
                                                                                                                     ),
                                                                                                                     borderRadius: BorderRadius.circular(20.0),
@@ -1963,6 +1974,30 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                       ),
                                                                                                     ].divide(SizedBox(width: 8.0)),
                                                                                                   ),
+                                                                                                  if (cruceHorario)
+                                                                                                    Container(
+                                                                                                      width: double.infinity,
+                                                                                                      margin: const EdgeInsets.only(top: 8),
+                                                                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                                                                                      decoration: BoxDecoration(
+                                                                                                        color: HulpColors.warning.withValues(alpha: 0.22),
+                                                                                                        borderRadius: BorderRadius.circular(8),
+                                                                                                      ),
+                                                                                                      child: const Row(
+                                                                                                        children: [
+                                                                                                          Icon(Icons.warning_amber_rounded, size: 16, color: HulpColors.textSecondary),
+                                                                                                          SizedBox(width: 6),
+                                                                                                          Expanded(
+                                                                                                            child: Text(
+                                                                                                              'Cruce de horario con otro servicio',
+                                                                                                              maxLines: 1,
+                                                                                                              overflow: TextOverflow.ellipsis,
+                                                                                                              style: TextStyle(color: HulpColors.textSecondary, fontWeight: FontWeight.w600),
+                                                                                                            ),
+                                                                                                          ),
+                                                                                                        ],
+                                                                                                      ),
+                                                                                                    ),
                                                                                                 ],
                                                                                               ],
                                                                                             ),
@@ -2112,7 +2147,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                       Container(
                                                                                                         padding: EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
                                                                                                         decoration: BoxDecoration(
-                                                                                                          color: _estadoAzul(solicitudesAceptadasxItem.estado) ? Color(0xFFCFE3FC) : Color(0xFFFFE9CC),
+                                                                                                          color: _coloresEstadoAceptado(solicitudesAceptadasxItem.estado).$1,
                                                                                                           borderRadius: BorderRadius.circular(20.0),
                                                                                                         ),
                                                                                                         child: Text(
@@ -2120,7 +2155,7 @@ class _SolicitudesWidgetState extends State<SolicitudesWidget> {
                                                                                                             usaTransicionesSprint3 ? etiquetaEstadoSolicitud(solicitudesAceptadasxItem.estado) : (solicitudesAceptadasxItem.estado == 'aceptadas' ? 'Activo' : 'En curso'),
                                                                                                             'Activo',
                                                                                                           ),
-                                                                                                          style: HulpTextStyles.compact.copyWith(color: _estadoAzul(solicitudesAceptadasxItem.estado) ? Color(0xFF0D70E7) : Color(0xFFED8600)),
+                                                                                                          style: HulpTextStyles.compact.copyWith(color: _coloresEstadoAceptado(solicitudesAceptadasxItem.estado).$2),
                                                                                                         ),
                                                                                                       ),
                                                                                                       Icon(tarjetaExpandida ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: HulpColors.textPrimary, size: 22.0),

@@ -1,5 +1,7 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/backend/schema/structs/index.dart';
 import '/backend/supabase/supabase.dart';
+import '/registro/registro_proveedor_datos.dart';
 import '/flutter_flow/flutter_flow_drop_down.dart';
 import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -41,39 +43,8 @@ class Registro1EditModel extends FlutterFlowModel<Registro1EditWidget> {
   FocusNode? nameFocusNode;
   TextEditingController? nameTextController;
   String? Function(BuildContext, String?)? nameTextControllerValidator;
-  String? _nameTextControllerValidator(BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'El nombre es obligatorio';
-    }
-
-    if (val.length < 1) {
-      return 'Requires at least 1 characters.';
-    }
-    if (val.length > 25) {
-      return '25 caracteres maximos';
-    }
-
-    return null;
-  }
-
-  // State field(s) for lastName widget.
-  FocusNode? lastNameFocusNode;
-  TextEditingController? lastNameTextController;
-  String? Function(BuildContext, String?)? lastNameTextControllerValidator;
-  String? _lastNameTextControllerValidator(BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'El apellido es obligatorio';
-    }
-
-    if (val.length < 1) {
-      return 'Requires at least 1 characters.';
-    }
-    if (val.length > 25) {
-      return '25 caracteres maximos';
-    }
-
-    return null;
-  }
+  String? _nameTextControllerValidator(BuildContext context, String? val) =>
+      validarNombreCompleto(val);
 
   // State field(s) for dropdownTypeDocument widget.
   String? dropdownTypeDocumentValue;
@@ -85,18 +56,7 @@ class Registro1EditModel extends FlutterFlowModel<Registro1EditWidget> {
       inputnNumberDocumentTextControllerValidator;
   String? _inputnNumberDocumentTextControllerValidator(
       BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'El nro de documento es obligatorio';
-    }
-
-    if (val.length < 1) {
-      return 'Requires at least 1 characters.';
-    }
-    if (val.length > 25) {
-      return '25 caracteres maximos';
-    }
-
-    return null;
+    return validarNumeroDocumentoRegistro(dropdownTypeDocumentValue, val);
   }
 
   // State field(s) for dropdownCiudad widget.
@@ -113,14 +73,11 @@ class Registro1EditModel extends FlutterFlowModel<Registro1EditWidget> {
   String? _inputPhoneNumberTextControllerValidator(
       BuildContext context, String? val) {
     if (val == null || val.isEmpty) {
-      return 'Telefono es requerido';
+      return 'El teléfono es obligatorio.';
     }
 
-    if (val.length < 1) {
-      return 'Requires at least 1 characters.';
-    }
-    if (val.length > 25) {
-      return '25 caracteres maximos';
+    if (!RegExp(r'^[0-9]{10}$').hasMatch(val)) {
+      return 'Escribe un teléfono de 10 dígitos.';
     }
 
     return null;
@@ -168,7 +125,6 @@ class Registro1EditModel extends FlutterFlowModel<Registro1EditWidget> {
   @override
   void initState(BuildContext context) {
     nameTextControllerValidator = _nameTextControllerValidator;
-    lastNameTextControllerValidator = _lastNameTextControllerValidator;
     inputnNumberDocumentTextControllerValidator =
         _inputnNumberDocumentTextControllerValidator;
     inputPhoneNumberTextControllerValidator =
@@ -181,9 +137,6 @@ class Registro1EditModel extends FlutterFlowModel<Registro1EditWidget> {
   void dispose() {
     nameFocusNode?.dispose();
     nameTextController?.dispose();
-
-    lastNameFocusNode?.dispose();
-    lastNameTextController?.dispose();
 
     inputnNumberDocumentFocusNode?.dispose();
     inputnNumberDocumentTextController?.dispose();

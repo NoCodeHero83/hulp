@@ -5,6 +5,7 @@ import '/flutter_flow/flutter_flow_icon_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
+import '/registro/registro_proveedor_datos.dart';
 import 'dart:ui';
 import '/custom_code/widgets/index.dart' as custom_widgets;
 import '/flutter_flow/custom_functions.dart' as functions;
@@ -54,11 +55,7 @@ class Registro2Model extends FlutterFlowModel<Registro2Widget> {
       yearexperienceTextControllerValidator;
   String? _yearexperienceTextControllerValidator(
       BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Los años de experiencia son obligatorios';
-    }
-
-    return null;
+    return validarAnosExperienciaRegistro(val);
   }
 
   // State field(s) for siCertificacion widget.
@@ -77,11 +74,14 @@ class Registro2Model extends FlutterFlowModel<Registro2Widget> {
   FocusNode? inputNITFocusNode;
   TextEditingController? inputNITTextController;
   String? Function(BuildContext, String?)? inputNITTextControllerValidator;
+  String? _inputNITTextControllerValidator(BuildContext context, String? val) =>
+      validarNumeroDocumentoRegistro('NIT', val);
 
   @override
   void initState(BuildContext context) {
     yearexperienceTextControllerValidator =
         _yearexperienceTextControllerValidator;
+    inputNITTextControllerValidator = _inputNITTextControllerValidator;
   }
 
   @override

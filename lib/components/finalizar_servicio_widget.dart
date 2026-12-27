@@ -54,7 +54,9 @@ class _FinalizarServicioWidgetState extends State<FinalizarServicioWidget> {
       }
       var nueva = true;
       if (usaTransicionesSprint3) {
-        nueva = await transicionarSolicitud(solicitud.id, AccionSolicitud.termine);
+        final resultado =
+            await transicionarSolicitud(solicitud.id, AccionSolicitud.termine);
+        nueva = resultado.nueva;
       } else {
         final finalizadas = await SolicitudesServicioTable().update(
           data: {'estado': 'finalizadas'},
