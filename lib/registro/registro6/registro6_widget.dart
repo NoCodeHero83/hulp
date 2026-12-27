@@ -33,14 +33,24 @@ class _Registro6WidgetState extends State<Registro6Widget> {
   Future<void> _enviarRegistro() async {
     if (_enviandoRegistro || _model.checkboxValue != true) return;
     final borrador = FFAppState();
+    final perfil = borrador.registro;
+    final datos = borrador.registroProveedorDatos;
     final archivo = borrador.registroHojaVida;
     if (archivo == null) {
       _mostrarErrorRegistro('Adjunta tu hoja de vida en el Paso 2.');
       return;
     }
+    final tipo = normalizarTipoDocumento(perfil.tipodocumento);
+    final error =
+        datos.validarIdentidad(tipo, perfil.telefono) ?? datos.validarBanco();
+    if (perfil.foto.isEmpty || error != null) {
+      _mostrarErrorRegistro(perfil.foto.isEmpty
+          ? 'Adjunta tu foto de perfil en el Paso 1.'
+          : error!);
+      return;
+    }
 
     setState(() => _enviandoRegistro = true);
-    final perfil = borrador.registro;
     final client = SupaFlow.client;
     try {
       final email = perfil.correo.trim();
@@ -65,59 +75,77 @@ class _Registro6WidgetState extends State<Registro6Widget> {
         return;
       }
 
-      final ruta = await archivo.subir(client, usuario.id);
-      await client.rpc('registrar_talento_con_hoja_vida', params: {
-        'p_ruta': ruta,
-        'p_perfil': {
-          'nombres': perfil.nombres,
-          'apellidos': perfil.apellidos,
-          'tipo_documento': normalizarTipoDocumento(perfil.tipodocumento),
-          'numero_documento': perfil.numerodocumento,
-          'pais': perfil.pais,
-          'codigo_pais': perfil.pais,
-          'telefono': perfil.telefono,
-          'correo_electronico': email,
-          'direccion': perfil.direccion,
-          'foto_perfil_url': perfil.foto,
-          'anios_experiencia': perfil.anosexp,
-          'registro_tributario': perfil.tributario,
-          'ciudad': perfil.ciudad,
-          'usuario_externo': borrador.registroExterno,
-        },
-        'p_certificaciones': [
-          for (final item in perfil.certificaciones)
-            {
-              'entidad_certificadora': item.nombreentidad,
-              'documento_url': item.linkarchivo,
-            },
-        ],
-        'p_referencias': [
-          for (final item in perfil.referencias)
-            {
-              'nombre_referencia': item.nombres,
-              'telefono_referencia': item.telefono,
-              'relacion_laboral': item.relacion,
-            },
-        ],
-        'p_servicios': borrador.idServiciosList,
-        'p_cuenta': perfil.numerodecuenta.isEmpty && perfil.entidad.isEmpty
-            ? null
-            : {
-                'entidad_bancaria': perfil.entidad,
-                'tipo_cuenta': perfil.tipodecuenta,
-                'numero_cuenta': perfil.numerodecuenta,
-                'nombre_titular': perfil.nombretitular,
+      final guardado = await client.rpc<bool>('registro_proveedor_guardado_v2',
+          params: {'p_envio': datos.envio});
+      if (!guardado) {
+        final ruta = await archivo.subir(client, usuario.id);
+        final documentos =
+            await datos.subirDocumentos(client, usuario.id, tipo);
+        await client.rpc('registrar_proveedor_v2', params: {
+          'p_envio': datos.envio,
+          'p_hoja_vida': ruta,
+          'p_datos': {
+            ...datos.datos(tipo),
+            'terminos_aceptados': _model.checkboxValue == true,
+          },
+          'p_documentos': documentos,
+          'p_perfil': {
+            'nombre_completo': perfil.nombreCompleto,
+            'tipo_documento': tipo,
+            'numero_documento': perfil.numerodocumento,
+            'pais': perfil.pais,
+            'codigo_pais': perfil.pais,
+            'telefono': perfil.telefono,
+            'correo_electronico': email,
+            'direccion': perfil.direccion,
+            'foto_perfil_url': perfil.foto,
+            'anios_experiencia': perfil.anosexp,
+            'registro_tributario': perfil.tributario,
+            'ciudad': perfil.ciudad,
+            'usuario_externo': borrador.registroExterno,
+            'redes_sociales':
+                perfil.redesSociales.take(2).map((red) => red.trim()).toList(),
+          },
+          'p_certificaciones': [
+            for (final item in perfil.certificaciones)
+              {
+                'entidad_certificadora': item.nombreentidad,
+                'documento_url': item.linkarchivo,
+                'titulo': item.titulo.trim(),
               },
-      });
+          ],
+          'p_referencias': [
+            for (final item in perfil.referencias)
+              {
+                'nombre_referencia': item.nombres,
+                'telefono_referencia': item.telefono,
+                'relacion_laboral': item.relacion,
+              },
+          ],
+          'p_servicios': borrador.idServiciosList,
+          'p_cuenta': {
+            'entidad_bancaria': perfil.entidad,
+            'tipo_cuenta': perfil.tipodecuenta,
+            'numero_cuenta': perfil.numerodecuenta,
+            'nombre_titular': perfil.nombretitular,
+          },
+        });
+      }
 
-      borrador.registroHojaVida = null;
+      borrador.reiniciarRegistroProveedor();
       borrador.registroExterno = false;
       if (mounted)
         context.goNamedAuth(SplashLoginWidget.routeName, context.mounted);
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        _mostrarErrorRegistro(error.code == '22023' || error.code == '23505'
+            ? error.message
+            : 'No se pudo enviar el registro. Intenta de nuevo.');
+      }
     } catch (_) {
       if (mounted) {
         _mostrarErrorRegistro(
-          'No se pudo enviar el registro con tu hoja de vida. Intenta de nuevo.',
+          'No se pudo enviar el registro. Intenta de nuevo.',
         );
       }
     } finally {
@@ -637,30 +665,100 @@ class _Registro6WidgetState extends State<Registro6Widget> {
                           child: Padding(
                             padding: EdgeInsetsDirectional.fromSTEB(
                                 10.0, 16.0, 10.0, 16.0),
-                            child: Text(
-                              'Al usar Talento HULP aceptas nuestros Términos y Condiciones. Actúas como un proveedor independiente, y eres el único responsable por el servicio que prestas.\n\nDebes mantener tu información actualizada, cumplir con los horarios de los servicios que aceptar, asistir con las herramientas necesarias y actuar con respeto y profesionalismo. En caso de mal comportamiento, servicio deficiente o fraude, podrías ser suspendido.\n\nTe pedimos leer los términos y condiciones completos tanto en el app movil como en hulp.com/terminos para conocer tus derechos y obligaciones dentro de la plataforma.',
-                              style: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .override(
-                                    font: GoogleFonts.inter(
-                                      fontWeight: FlutterFlowTheme.of(context)
-                                          .bodyMedium
-                                          .fontWeight,
-                                      fontStyle: FlutterFlowTheme.of(context)
-                                          .bodyMedium
-                                          .fontStyle,
-                                    ),
-                                    color: FlutterFlowTheme.of(context)
-                                        .secondaryText,
-                                    fontSize: 16.0,
-                                    letterSpacing: 0.0,
-                                    fontWeight: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .fontWeight,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .bodyMedium
-                                        .fontStyle,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Al usar Talento HULP aceptas nuestros Términos y Condiciones. Actúas como un proveedor independiente, y eres el único responsable por el servicio que prestas.\n\nDebes mantener tu información actualizada, cumplir con los horarios de los servicios que aceptar, asistir con las herramientas necesarias y actuar con respeto y profesionalismo. En caso de mal comportamiento, servicio deficiente o fraude, podrías ser suspendido.\n\nPara conocer tus derechos y obligaciones dentro de la plataforma, consulta los términos completos.',
+                                  style: FlutterFlowTheme.of(context)
+                                      .bodyMedium
+                                      .override(
+                                        font: GoogleFonts.inter(
+                                          fontWeight:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontWeight,
+                                          fontStyle:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontStyle,
+                                        ),
+                                        color: FlutterFlowTheme.of(context)
+                                            .secondaryText,
+                                        fontSize: 16.0,
+                                        letterSpacing: 0.0,
+                                        fontWeight: FlutterFlowTheme.of(context)
+                                            .bodyMedium
+                                            .fontWeight,
+                                        fontStyle: FlutterFlowTheme.of(context)
+                                            .bodyMedium
+                                            .fontStyle,
+                                      ),
+                                ),
+                                TextButton(
+                                  onPressed: () => context.pushNamed(
+                                    TerminosycondicionesWidget.routeName,
                                   ),
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerLeft,
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    'Ver términos y condiciones completos',
+                                    style: FlutterFlowTheme.of(context)
+                                        .bodyMedium
+                                        .override(
+                                          font: GoogleFonts.inter(
+                                            fontWeight: FontWeight.w600,
+                                            fontStyle:
+                                                FlutterFlowTheme.of(context)
+                                                    .bodyMedium
+                                                    .fontStyle,
+                                          ),
+                                          color: FlutterFlowTheme.of(context)
+                                              .primary,
+                                          fontSize: 16.0,
+                                          letterSpacing: 0.0,
+                                          fontWeight: FontWeight.w600,
+                                          fontStyle:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontStyle,
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                  ),
+                                ),
+                                Text(
+                                  'También puedes consultarlos en hulp.com/terminos.',
+                                  style: FlutterFlowTheme.of(context)
+                                      .bodyMedium
+                                      .override(
+                                        font: GoogleFonts.inter(
+                                          fontWeight:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontWeight,
+                                          fontStyle:
+                                              FlutterFlowTheme.of(context)
+                                                  .bodyMedium
+                                                  .fontStyle,
+                                        ),
+                                        color: FlutterFlowTheme.of(context)
+                                            .secondaryText,
+                                        fontSize: 16.0,
+                                        letterSpacing: 0.0,
+                                        fontWeight: FlutterFlowTheme.of(context)
+                                            .bodyMedium
+                                            .fontWeight,
+                                        fontStyle: FlutterFlowTheme.of(context)
+                                            .bodyMedium
+                                            .fontStyle,
+                                      ),
+                                ),
+                              ].divide(SizedBox(height: 4.0)),
                             ),
                           ),
                         ),

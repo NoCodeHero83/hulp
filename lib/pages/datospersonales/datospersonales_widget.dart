@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/men_widget.dart';
@@ -37,8 +38,6 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
     _model = createModel(context, () => DatospersonalesModel());
 
     _model.nombreFocusNode ??= FocusNode();
-
-    _model.apellidoFocusNode ??= FocusNode();
 
     _model.numeroDocumentoFocusNode ??= FocusNode();
 
@@ -295,31 +294,16 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
                                     ),
                                   ),
                                   const SizedBox(height: 28),
-                                  _fila(
-                                    _campoTexto(
-                                      'Nombres *',
-                                      controller:
-                                          _model.nombreTextController ??=
-                                              TextEditingController(
-                                        text: columnUsuariosRow?.nombres,
-                                      ),
-                                      focusNode: _model.nombreFocusNode,
-                                      validator: _model
-                                          .nombreTextControllerValidator
-                                          .asValidator(context),
+                                  _campoTexto(
+                                    'Nombre completo *',
+                                    controller: _model.nombreTextController ??=
+                                        TextEditingController(
+                                      text: columnUsuariosRow?.nombreVisible,
                                     ),
-                                    _campoTexto(
-                                      'Apellidos *',
-                                      controller:
-                                          _model.apellidoTextController ??=
-                                              TextEditingController(
-                                        text: columnUsuariosRow?.apellidos,
-                                      ),
-                                      focusNode: _model.apellidoFocusNode,
-                                      validator: _model
-                                          .apellidoTextControllerValidator
-                                          .asValidator(context),
-                                    ),
+                                    focusNode: _model.nombreFocusNode,
+                                    validator: _model
+                                        .nombreTextControllerValidator
+                                        .asValidator(context),
                                   ),
                                   const SizedBox(height: 16),
                                   _fila(
@@ -526,12 +510,13 @@ class _DatospersonalesWidgetState extends State<DatospersonalesWidget> {
                                         }
                                         await UsuariosTable().update(
                                           data: {
-                                            'nombres': _model
-                                                .nombreTextController.text,
-                                            'apellidos': _model
-                                                .apellidoTextController.text,
+                                            'nombre_completo':
+                                                normalizarNombreCompleto(_model
+                                                    .nombreTextController!
+                                                    .text),
                                             'tipo_documento':
-                                                normalizarTipoDocumento(_model.tipoDocumentoValue),
+                                                normalizarTipoDocumento(
+                                                    _model.tipoDocumentoValue),
                                             'numero_documento': _model
                                                 .numeroDocumentoTextController
                                                 .text,

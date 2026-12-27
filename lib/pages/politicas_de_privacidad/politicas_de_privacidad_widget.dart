@@ -12,7 +12,9 @@ import 'politicas_de_privacidad_model.dart';
 export 'politicas_de_privacidad_model.dart';
 
 class PoliticasDePrivacidadWidget extends StatefulWidget {
-  const PoliticasDePrivacidadWidget({super.key});
+  const PoliticasDePrivacidadWidget({super.key, this.desdeRegistro = false});
+
+  final bool desdeRegistro;
 
   static String routeName = 'PoliticasDePrivacidad';
   static String routePath = '/politicasDePrivacidad';
@@ -64,7 +66,11 @@ class _PoliticasDePrivacidadWidgetState
             icon: Icon(Icons.arrow_back_rounded,
                 color: FlutterFlowTheme.of(context).primaryText, size: 24.0),
             onPressed: () async {
-              context.pop();
+              if (widget.desdeRegistro) {
+                Navigator.of(context).pop();
+              } else {
+                context.pop();
+              }
             },
           ),
           title: Text(
@@ -117,13 +123,14 @@ class _PoliticasDePrivacidadWidgetState
                   ),
                 ),
               ),
-              wrapWithModel(
-                model: _model.menModel,
-                updateCallback: () => safeSetState(() {}),
-                child: MenWidget(
-                  index: 3,
+              if (!widget.desdeRegistro)
+                wrapWithModel(
+                  model: _model.menModel,
+                  updateCallback: () => safeSetState(() {}),
+                  child: MenWidget(
+                    index: 3,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

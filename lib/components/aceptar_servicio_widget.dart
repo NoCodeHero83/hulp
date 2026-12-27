@@ -489,7 +489,7 @@ class _AceptarServicioWidgetState extends State<AceptarServicioWidget> {
                                     await SendNotificationUserHulpCall.call(
                                   userIdSupabase:
                                       _model.validacion?.firstOrNull?.usuarioId,
-                                  title: 'Tu solicitud ha sido aceptada',
+                                  title: 'Un proveedor aceptó tu solicitud',
                                   message: 'Haz click aqui',
                                 );
 

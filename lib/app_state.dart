@@ -5,6 +5,7 @@ import 'backend/supabase/supabase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'flutter_flow/flutter_flow_util.dart';
 import 'registro/hoja_vida_registro.dart';
+import 'registro/registro_proveedor_datos.dart';
 
 class FFAppState extends ChangeNotifier {
   static FFAppState _instance = FFAppState._internal();
@@ -59,6 +60,14 @@ class FFAppState extends ChangeNotifier {
 
   // Archivo del asistente actual. Se sube al confirmar el alta.
   HojaVidaRegistro? registroHojaVida;
+  RegistroProveedorDatos registroProveedorDatos = RegistroProveedorDatos();
+
+  void reiniciarRegistroProveedor() {
+    registro = PerfilStruct();
+    registroHojaVida = null;
+    registroProveedorDatos = RegistroProveedorDatos();
+    idServiciosList = [];
+  }
 
   /// Marca que el registro en curso proviene de un proveedor externo (Apple):
   /// la sesión de Supabase ya existe, así que se omite el paso de contraseña y

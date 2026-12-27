@@ -9,9 +9,11 @@ import 'dart:ui';
 import '/custom_code/widgets/index.dart' as custom_widgets;
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
+import '/registro/registro_proveedor_datos.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -33,6 +35,25 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
+  String? _errorArchivoCertificacion() {
+    if (_model.siCertificacionValue != true) return null;
+    for (var index = 0; index < _model.certificacioness.length; index++) {
+      if (_model.certificacioness[index].linkarchivo.trim().isEmpty) {
+        return 'Adjunta el archivo de la certificación ${index + 1}.';
+      }
+    }
+    return null;
+  }
+
+  void _mostrarErrorValidacion(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: FlutterFlowTheme.of(context).error,
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -50,8 +71,10 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
       safeSetState(() {});
     });
 
-    _model.yearexperienceTextController ??=
-        TextEditingController(text: FFAppState().registro.anosexp.toString());
+    final perfil = FFAppState().registro;
+    _model.yearexperienceTextController ??= TextEditingController(
+      text: perfil.hasAnosexp() ? perfil.anosexp.toString() : null,
+    );
     _model.yearexperienceFocusNode ??= FocusNode();
 
     _model.inputNITTextController ??=
@@ -244,6 +267,10 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                             child: TextFormField(
                               controller: _model.yearexperienceTextController,
                               focusNode: _model.yearexperienceFocusNode,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
                               onChanged: (_) => EasyDebounce.debounce(
                                 '_model.yearexperienceTextController',
                                 Duration(milliseconds: 100),
@@ -254,6 +281,9 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: 'Años de experiencia *',
+                                hintText: 'Ej. 3',
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.always,
                                 labelStyle: FlutterFlowTheme.of(context)
                                     .labelMedium
                                     .override(
@@ -773,9 +803,17 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                                     certIndex,
                                                                 titulo:
                                                                     'Nombre de la entidad *',
+                                                                pista:
+                                                                    'Ej. SENA',
                                                                 initialValue:
                                                                     certItem
                                                                         .nombreentidad,
+                                                                validator:
+                                                                    (valor) =>
+                                                                        validarCampoObligatorioRegistro(
+                                                                  valor,
+                                                                  'el nombre de la entidad',
+                                                                ),
                                                                 action:
                                                                     (texto) async {
                                                                   _model
@@ -811,9 +849,17 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                                     certIndex,
                                                                 titulo:
                                                                     'Titulo obtenido *',
+                                                                pista:
+                                                                    'Ej. Técnico en electricidad',
                                                                 initialValue:
                                                                     certItem
                                                                         .titulo,
+                                                                validator:
+                                                                    (valor) =>
+                                                                        validarCampoObligatorioRegistro(
+                                                                  valor,
+                                                                  'el título obtenido',
+                                                                ),
                                                                 action:
                                                                     (texto) async {
                                                                   _model
@@ -1398,9 +1444,16 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                               index:
                                                                   referenciaslistIndex,
                                                               titulo: 'Nombre',
+                                                              pista:
+                                                                  'Ej. Juan Pérez',
                                                               initialValue:
                                                                   referenciaslistItem
                                                                       .nombres,
+                                                              validator: (valor) =>
+                                                                  validarCampoObligatorioRegistro(
+                                                                valor,
+                                                                'el nombre de la referencia',
+                                                              ),
                                                               action:
                                                                   (texto) async {
                                                                 _model
@@ -1436,9 +1489,23 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                                   referenciaslistIndex,
                                                               titulo:
                                                                   'Telefono',
+                                                              pista:
+                                                                  'Ej. 3001234567',
                                                               initialValue:
                                                                   referenciaslistItem
                                                                       .telefono,
+                                                              validator: (valor) =>
+                                                                  validarTelefonoContactoRegistro(
+                                                                valor,
+                                                                FFAppState()
+                                                                    .registro
+                                                                    .telefono,
+                                                                etiqueta:
+                                                                    'de referencia',
+                                                              ),
+                                                              teclado:
+                                                                  TextInputType
+                                                                      .phone,
                                                               action:
                                                                   (texto) async {
                                                                 _model
@@ -1474,9 +1541,16 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                                   referenciaslistIndex,
                                                               titulo:
                                                                   'Relación',
+                                                              pista:
+                                                                  'Ej. Supervisor de obra',
                                                               initialValue:
                                                                   referenciaslistItem
                                                                       .relacion,
+                                                              validator: (valor) =>
+                                                                  validarCampoObligatorioRegistro(
+                                                                valor,
+                                                                'la relación de la referencia',
+                                                              ),
                                                               action:
                                                                   (texto) async {
                                                                 _model
@@ -1849,6 +1923,12 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                     .inputNITTextController,
                                                 focusNode:
                                                     _model.inputNITFocusNode,
+                                                keyboardType:
+                                                    TextInputType.number,
+                                                inputFormatters: [
+                                                  FilteringTextInputFormatter
+                                                      .digitsOnly,
+                                                ],
                                                 onChanged: (_) =>
                                                     EasyDebounce.debounce(
                                                   '_model.inputNITTextController',
@@ -1860,6 +1940,11 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                                                 decoration: InputDecoration(
                                                   isDense: true,
                                                   labelText: 'Ingresa el NIT',
+                                                  hintText:
+                                                      'Ej. 900123456 o 9001234567',
+                                                  floatingLabelBehavior:
+                                                      FloatingLabelBehavior
+                                                          .always,
                                                   labelStyle: FlutterFlowTheme
                                                           .of(context)
                                                       .labelMedium
@@ -2092,20 +2177,26 @@ class _Registro2EditWidgetState extends State<Registro2EditWidget> {
                 padding: EdgeInsetsDirectional.fromSTEB(40.0, 20.0, 40.0, 36.0),
                 child: FFButtonWidget(
                   onPressed: () async {
+                    if (!(_model.formKey.currentState?.validate() ?? false)) {
+                      return;
+                    }
+                    final errorArchivoCertificacion =
+                        _errorArchivoCertificacion();
+                    if (errorArchivoCertificacion != null) {
+                      _mostrarErrorValidacion(errorArchivoCertificacion);
+                      return;
+                    }
                     if (((_model.siCertificacionValue == true) &&
-                            (FFAppState()
-                                .registro
-                                .certificaciones
-                                .isNotEmpty)) ||
+                            (_model.certificacioness.isNotEmpty)) ||
                         (_model.noCertificacionValue == true)) {
                       if (((_model.siReferenciaValue == true) &&
-                              (FFAppState().registro.referencias.isNotEmpty)) ||
+                              (_model.referencias.isNotEmpty)) ||
                           (_model.noReferenciaValue == true)) {
                         if (FFAppState().idServiciosList.isNotEmpty) {
                           if (((_model.siRucValue == true) &&
-                                  (FFAppState().registro.tributario != null &&
-                                      FFAppState().registro.tributario !=
-                                          '')) ||
+                                  (_model.inputNITTextController.text
+                                      .trim()
+                                      .isNotEmpty)) ||
                               (_model.noRucValue == true)) {
                             FFAppState().updateRegistroStruct(
                               (e) => e

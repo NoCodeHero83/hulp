@@ -35,8 +35,17 @@ class HojaVidaRegistro {
   final Uint8List bytes;
   final String? mime;
 
-  static Future<HojaVidaRegistro?> seleccionar() async {
-    final archivo = await selectFile(allowedExtensions: _tipos.keys.toList());
+  String get extension {
+    final valor = nombre.split('.').last.toLowerCase();
+    return valor == 'jpeg' ? 'jpg' : valor;
+  }
+
+  static Future<HojaVidaRegistro?> seleccionar(
+      {bool soloImagen = false}) async {
+    final archivo = await selectFile(
+      allowedExtensions:
+          _tipos.keys.where((tipo) => !soloImagen || tipo != 'pdf').toList(),
+    );
     if (archivo == null) return null;
     return HojaVidaRegistro(
       nombre: archivo.originalFilename,
@@ -45,8 +54,7 @@ class HojaVidaRegistro {
   }
 
   String rutaPara(String uid) {
-    final extension = nombre.split('.').last.toLowerCase();
-    return '$uid/hoja-de-vida.${extension == 'jpeg' ? 'jpg' : extension}';
+    return '$uid/hoja-de-vida.$extension';
   }
 
   Future<String> subir(SupabaseClient client, String uid) async {

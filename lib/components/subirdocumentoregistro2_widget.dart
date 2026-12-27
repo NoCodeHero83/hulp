@@ -53,6 +53,8 @@ class _Subirdocumentoregistro2WidgetState
 
   @override
   Widget build(BuildContext context) {
+    final archivoSubido = _model.uploadedFileUrl_certificacionlink.isNotEmpty ||
+        (widget.archivo?.isNotEmpty ?? false);
     return InkWell(
       splashColor: Colors.transparent,
       focusColor: Colors.transparent,
@@ -117,42 +119,49 @@ class _Subirdocumentoregistro2WidgetState
       },
       child: Container(
         width: MediaQuery.sizeOf(context).width * 1.0,
-        height: 100.0,
+        constraints: const BoxConstraints(minHeight: 52.0),
         decoration: BoxDecoration(
           color: FlutterFlowTheme.of(context).secondaryBackground,
-          borderRadius: BorderRadius.circular(20.0),
+          borderRadius: BorderRadius.circular(12.0),
           border: Border.all(
-            color: FlutterFlowTheme.of(context).textos1,
+            color: FlutterFlowTheme.of(context).bordesTextField,
             width: 1.0,
           ),
         ),
-        child: Align(
-          alignment: AlignmentDirectional(0.0, 0.0),
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(28.0, 0.0, 28.0, 0.0),
-            child: Text(
-              (_model.uploadedFileUrl_certificacionlink != null &&
-                          _model.uploadedFileUrl_certificacionlink != '') ||
-                      (widget!.archivo != null && widget!.archivo != '')
-                  ? 'Archivo subido'
-                  : 'Haz click aquí para seleccionar el archivo',
-              textAlign: TextAlign.center,
-              style: FlutterFlowTheme.of(context).bodyMedium.override(
-                    font: GoogleFonts.inter(
-                      fontWeight:
-                          FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                      fontStyle:
-                          FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                    ),
-                    color: FlutterFlowTheme.of(context).textos1,
-                    fontSize: 16.0,
-                    letterSpacing: 0.0,
-                    fontWeight:
-                        FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                    fontStyle:
-                        FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                  ),
-            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.description_outlined,
+                  color: FlutterFlowTheme.of(context).primary, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  archivoSubido
+                      ? 'Archivo subido'
+                      : 'Haz click aquí para seleccionar el archivo',
+                  style: FlutterFlowTheme.of(context).bodyMedium.override(
+                        font: GoogleFonts.inter(
+                          fontWeight: FlutterFlowTheme.of(context)
+                              .bodyMedium
+                              .fontWeight,
+                          fontStyle:
+                              FlutterFlowTheme.of(context).bodyMedium.fontStyle,
+                        ),
+                        color: FlutterFlowTheme.of(context).textos1,
+                        fontSize: 16.0,
+                        letterSpacing: 0.0,
+                        fontWeight:
+                            FlutterFlowTheme.of(context).bodyMedium.fontWeight,
+                        fontStyle:
+                            FlutterFlowTheme.of(context).bodyMedium.fontStyle,
+                      ),
+                ),
+              ),
+              if (archivoSubido)
+                Icon(Icons.check_circle,
+                    color: FlutterFlowTheme.of(context).primary, size: 20),
+            ],
           ),
         ),
       ),

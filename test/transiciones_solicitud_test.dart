@@ -23,6 +23,12 @@ void main() {
     expect(accion('canceladas', medianoche), isNull);
   });
 
+  test('distingue la aceptación de la salida hacia el servicio', () {
+    expect(etiquetaEstadoSolicitud('aceptadas'), 'Aceptado');
+    expect(etiquetaEstadoSolicitud('en camino'), 'En camino');
+    expect(AccionSolicitud.aceptar.notificacion, 'Un proveedor aceptó tu solicitud');
+  });
+
   test('En camino se habilita el día del servicio en Colombia', () {
     expect(accion('aceptadas', antesDeMedianoche, aceptacion: antesDeMedianoche),
         isNull);

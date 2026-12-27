@@ -7,7 +7,7 @@ import 'supabase/supabase.dart';
 bool get usaTransicionesSprint3 => true;
 
 enum AccionSolicitud {
-  aceptar('aceptar', 'Aceptar', 'Tu solicitud ha sido aceptada'),
+  aceptar('aceptar', 'Aceptar', 'Un proveedor aceptó tu solicitud'),
   rechazar('rechazar', 'Rechazar', 'Rechazaste la oferta'),
   cancelar('cancelar_proveedor', 'Cancelar', 'Cancelaste la asignación'),
   enCamino('en_camino', 'En camino', 'Tu solicitud está en camino'),
@@ -24,7 +24,7 @@ enum AccionSolicitud {
 String etiquetaEstadoSolicitud(String estado) => switch (estado) {
       'entrantes' => 'Pendiente',
       'aceptadas' || 'iniciadas' => 'Aceptado',
-      'en camino' => 'Activo',
+      'en camino' => 'En camino',
       'en proceso' => 'En curso',
       'finalizadas' => 'Finalizado',
       'cancelada' || 'canceladas' => 'Cancelado',
@@ -52,8 +52,8 @@ AccionSolicitud? siguienteAccionSolicitud({
   };
 }
 
-/// Devuelve true solo si el backend acaba de aplicar la transición.
-Future<bool> transicionarSolicitud(
+/// Indica si se aplicó la transición y si la reserva ya estaba confirmada.
+Future<({bool nueva, bool confirmada})> transicionarSolicitud(
   String id,
   AccionSolicitud accion, {
   String? publicacionId,
@@ -85,7 +85,10 @@ Future<bool> transicionarSolicitud(
   try {
     await prefs.remove(clave);
   } catch (_) {}
-  return datos['repetido'] == false;
+  return (
+    nueva: datos['repetido'] == false,
+    confirmada: datos['confirmada'] == true,
+  );
 }
 
 String mensajeTransicionSolicitud(Object error) {

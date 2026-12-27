@@ -56,10 +56,7 @@ class _NombreClienteWidgetState extends State<NombreClienteWidget> {
       final porId = {for (final usuario in usuarios) usuario.id: usuario};
       for (final id in ids) {
         final usuario = porId[id];
-        _nombresPorUsuario[id] = [
-          usuario?.nombres ?? '',
-          usuario?.apellidos ?? '',
-        ].join(' ').trim();
+        _nombresPorUsuario[id] = (usuario?.nombreVisible ?? '');
         _consultasPorUsuario.putIfAbsent(
           id,
           () => Future.value(usuario == null ? <UsuariosRow>[] : [usuario]),
@@ -115,10 +112,7 @@ class _NombreClienteWidgetState extends State<NombreClienteWidget> {
         if (!snapshot.hasData) return const SizedBox.shrink();
 
         final cliente = snapshot.data!.firstOrNull;
-        final nombre = [
-          cliente?.nombres ?? '',
-          cliente?.apellidos ?? '',
-        ].join(' ').trim();
+        final nombre = (cliente?.nombreVisible ?? '');
         if (nombre.isEmpty) return const SizedBox.shrink();
         final usuarioId = widget.usuarioId;
         if (usuarioId != null && _nombresPorUsuario[usuarioId] != nombre) {

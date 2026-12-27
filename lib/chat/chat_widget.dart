@@ -102,7 +102,7 @@ class _ChatWidgetState extends State<ChatWidget> {
           ),
           title: Text(
             valueOrDefault<String>(
-              widget!.servicio?.clienteNombres,
+              widget!.servicio?.clienteNombreCompleto,
               '-',
             ),
             maxLines: MediaQuery.textScalerOf(context).scale(20) > 20 ? 2 : 1,
@@ -260,7 +260,7 @@ class _ChatWidgetState extends State<ChatWidget> {
                                                       child: Text(
                                                         valueOrDefault<String>(
                                                           widget!.servicio
-                                                              ?.clienteNombres,
+                                                              ?.clienteNombreCompleto,
                                                           '-',
                                                         ),
                                                         textAlign:
