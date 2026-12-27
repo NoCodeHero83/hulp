@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/menu_bar_widget.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -20,26 +21,8 @@ class DatosPersonalesModel extends FlutterFlowModel<DatosPersonalesWidget> {
   TextEditingController? textFieldNomTextController;
   String? Function(BuildContext, String?)? textFieldNomTextControllerValidator;
   String? _textFieldNomTextControllerValidator(
-      BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'nombre es requerido';
-    }
-
-    return null;
-  }
-
-  // State field(s) for TextFieldApe widget.
-  FocusNode? textFieldApeFocusNode;
-  TextEditingController? textFieldApeTextController;
-  String? Function(BuildContext, String?)? textFieldApeTextControllerValidator;
-  String? _textFieldApeTextControllerValidator(
-      BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'apellidos es requerido';
-    }
-
-    return null;
-  }
+          BuildContext context, String? val) =>
+      validarNombreCompleto(val);
 
   // State field(s) for DropDownDoc widget.
   String? dropDownDocValue;
@@ -93,7 +76,6 @@ class DatosPersonalesModel extends FlutterFlowModel<DatosPersonalesWidget> {
   @override
   void initState(BuildContext context) {
     textFieldNomTextControllerValidator = _textFieldNomTextControllerValidator;
-    textFieldApeTextControllerValidator = _textFieldApeTextControllerValidator;
     textFieldNumDocTextControllerValidator =
         _textFieldNumDocTextControllerValidator;
     textFieldTelTextControllerValidator = _textFieldTelTextControllerValidator;
@@ -105,9 +87,6 @@ class DatosPersonalesModel extends FlutterFlowModel<DatosPersonalesWidget> {
   void dispose() {
     textFieldNomFocusNode?.dispose();
     textFieldNomTextController?.dispose();
-
-    textFieldApeFocusNode?.dispose();
-    textFieldApeTextController?.dispose();
 
     textFieldNumDocFocusNode?.dispose();
     textFieldNumDocTextController?.dispose();

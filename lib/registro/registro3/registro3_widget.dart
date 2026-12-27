@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/components/encabezado_principal_widget.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/api_requests/api_calls.dart';
@@ -19,8 +20,7 @@ export 'registro3_model.dart';
 class Registro3Widget extends StatefulWidget {
   const Registro3Widget({
     super.key,
-    required this.nombre,
-    required this.apellidos,
+    required this.nombreCompleto,
     required this.tipodocumento,
     required this.numerodocumento,
     required this.pais,
@@ -31,8 +31,7 @@ class Registro3Widget extends StatefulWidget {
     required this.contrasena,
   });
 
-  final String? nombre;
-  final String? apellidos;
+  final String? nombreCompleto;
   final String? tipodocumento;
   final String? numerodocumento;
   final String? pais;
@@ -328,6 +327,15 @@ class _Registro3WidgetState extends State<Registro3Widget> {
                           _model.otp.toString()) {
                         GoRouter.of(context).prepareAuthEvent();
 
+                        final errorNombre =
+                            validarNombreCompleto(widget.nombreCompleto);
+                        if (errorNombre != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(errorNombre)),
+                          );
+                          return;
+                        }
+
                         final user = await authManager.createAccountWithEmail(
                           context,
                           widget.correo!,
@@ -338,8 +346,8 @@ class _Registro3WidgetState extends State<Registro3Widget> {
                         }
 
                         await UsuariosTable().insert({
-                          'nombres': widget.nombre,
-                          'apellidos': widget.apellidos,
+                          'nombre_completo':
+                              normalizarNombreCompleto(widget.nombreCompleto),
                           'tipo_documento': widget.tipodocumento,
                           'numero_documento': widget.numerodocumento,
                           'pais': 'Colombia',

@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/components/encabezado_principal_widget.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
@@ -14,8 +15,7 @@ export 'registro2_model.dart';
 class Registro2Widget extends StatefulWidget {
   const Registro2Widget({
     super.key,
-    required this.nombre,
-    required this.apellido,
+    required this.nombreCompleto,
     required this.tipodocumento,
     required this.numerodocumento,
     required this.pais,
@@ -25,8 +25,7 @@ class Registro2Widget extends StatefulWidget {
     required this.fotoperfil,
   });
 
-  final String? nombre;
-  final String? apellido;
+  final String? nombreCompleto;
   final String? tipodocumento;
   final String? numerodocumento;
   final String? pais;
@@ -267,7 +266,8 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                   borderRadius: BorderRadius.circular(20.0),
                                 ),
                                 filled: true,
-                                fillColor: FlutterFlowTheme.of(context).customColor1,
+                                fillColor:
+                                    FlutterFlowTheme.of(context).customColor1,
                                 prefixIcon: Icon(
                                   Icons.key_outlined,
                                 ),
@@ -396,7 +396,8 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                                   borderRadius: BorderRadius.circular(20.0),
                                 ),
                                 filled: true,
-                                fillColor: FlutterFlowTheme.of(context).customColor1,
+                                fillColor:
+                                    FlutterFlowTheme.of(context).customColor1,
                                 prefixIcon: Icon(
                                   Icons.key_outlined,
                                 ),
@@ -471,6 +472,15 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                           return;
                         }
 
+                        final errorNombre =
+                            validarNombreCompleto(widget.nombreCompleto);
+                        if (errorNombre != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(errorNombre)),
+                          );
+                          return;
+                        }
+
                         final user = await authManager.createAccountWithEmail(
                           context,
                           widget.correo!,
@@ -481,8 +491,8 @@ class _Registro2WidgetState extends State<Registro2Widget> {
                         }
 
                         await UsuariosTable().insert({
-                          'nombres': widget.nombre,
-                          'apellidos': widget.apellido,
+                          'nombre_completo':
+                              normalizarNombreCompleto(widget.nombreCompleto),
                           'tipo_documento': widget.tipodocumento,
                           'numero_documento': widget.numerodocumento,
                           'pais': 'Colombia',

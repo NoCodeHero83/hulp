@@ -110,7 +110,7 @@ class _TerminosycondicionesWidgetState
                                 child: FFButtonWidget(
                                   onPressed: () async {
                                     await launchURL(
-                                        'https://zexegravzidwloxeimxx.supabase.co/storage/v1/object/public/archivos/Terminos%20y%20condiciones.pdf');
+                                        'https://zexegravzidwloxeimxx.supabase.co/storage/v1/object/public/archivos/Terminos_y_Condiciones_Clientes_HULP_12_2026.pdf');
                                   },
                                   text: 'Descargar Términos y Condiciones',
                                   icon: Icon(

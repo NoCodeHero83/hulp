@@ -53,28 +53,14 @@ class BookingSuccessArgsData {
   const BookingSuccessArgsData({
     required this.solicitudId,
     required this.serviceName,
-    required this.serviceDesc,
-    required this.servicePrice,
-    required this.serviceImage,
     required this.fecha,
     required this.hora,
-    required this.ciudad,
-    required this.direccion,
-    this.complemento,
-    this.pagoDirecto = false,
   });
 
   final String solicitudId;
   final String serviceName;
-  final String serviceDesc;
-  final String servicePrice;
-  final String serviceImage;
   final DateTime fecha;
   final String hora;
-  final String ciudad;
-  final String direccion;
-  final String? complemento;
-  final bool pagoDirecto;
 }
 
 /// Marca que el usuario salió del agendamiento a dar de alta un método de pago.

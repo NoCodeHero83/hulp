@@ -256,8 +256,6 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
     }
 
     try {
-      final direccion = _addressCtrl.text.trim();
-      final complemento = _direccionElegida!.complementoYReferencia;
       final nombreCiudad = _selectedCiudad!.nombre;
 
       final horaStr = '${_selectedTimeChip!}:00';
@@ -286,15 +284,8 @@ class _ServiceBookingFormState extends State<ServiceBookingFormPage> {
       BookingArgsStore.set(BookingSuccessArgsData(
         solicitudId: solicitudId,
         serviceName: _serviceName,
-        serviceDesc: _serviceDesc,
-        servicePrice: _servicePrice,
-        serviceImage: _serviceImage,
         fecha: _selectedDate!,
         hora: _selectedTimeChip!,
-        ciudad: nombreCiudad,
-        direccion: direccion,
-        complemento: complemento.isEmpty ? null : complemento,
-        pagoDirecto: forma == FormaPagoReserva.directo,
       ));
       context.pushNamed(BookingSuccessPage.routeName);
     } catch (e) {

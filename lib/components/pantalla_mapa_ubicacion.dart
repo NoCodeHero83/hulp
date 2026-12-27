@@ -66,7 +66,7 @@ class _PantallaMapaUbicacionState extends State<PantallaMapaUbicacion> {
   final _completer = Completer<GoogleMapController>();
   late final PlacesService _places;
 
-  Timer? _debounce;
+  int _versionBusqueda = 0;
   LatLng _centro = _bogota;
   String _direccion = '';
   bool _resolviendo = false;
@@ -100,7 +100,6 @@ class _PantallaMapaUbicacionState extends State<PantallaMapaUbicacion> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _buscarCtrl.dispose();
     super.dispose();
   }
@@ -195,18 +194,22 @@ class _PantallaMapaUbicacionState extends State<PantallaMapaUbicacion> {
   }
 
   void _buscar(String texto) {
-    _debounce?.cancel();
+    final version = ++_versionBusqueda;
     if (texto.trim().length < 3) {
       setState(() => _sugerencias = const []);
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
-      final r = await _places.sugerencias(texto);
-      if (mounted) setState(() => _sugerencias = r);
-    });
+    unawaited(_cargarSugerencias(texto, version));
+  }
+
+  Future<void> _cargarSugerencias(String texto, int version) async {
+    final resultados = await _places.sugerencias(texto);
+    if (!mounted || version != _versionBusqueda) return;
+    setState(() => _sugerencias = resultados);
   }
 
   Future<void> _elegirSugerencia(SugerenciaLugar s) async {
+    _versionBusqueda++;
     FocusScope.of(context).unfocus();
     final lugar = await _places.detalle(s.placeId);
     if (!mounted || lugar == null) return;
