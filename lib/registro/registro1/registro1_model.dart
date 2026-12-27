@@ -1,5 +1,7 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/form_field_controller.dart';
+import '/registro/validaciones_usuario.dart';
 import '/index.dart';
 import 'registro1_widget.dart' show Registro1Widget;
 import 'package:flutter/material.dart';
@@ -13,26 +15,8 @@ class Registro1Model extends FlutterFlowModel<Registro1Widget> {
   TextEditingController? textFieldnomTextController;
   String? Function(BuildContext, String?)? textFieldnomTextControllerValidator;
   String? _textFieldnomTextControllerValidator(
-      BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Ingresa tus nombres.';
-    }
-
-    return null;
-  }
-
-  // State field(s) for TextFieldap widget.
-  FocusNode? textFieldapFocusNode;
-  TextEditingController? textFieldapTextController;
-  String? Function(BuildContext, String?)? textFieldapTextControllerValidator;
-  String? _textFieldapTextControllerValidator(
-      BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Ingresa tus apellidos.';
-    }
-
-    return null;
-  }
+          BuildContext context, String? val) =>
+      validarNombreCompleto(val);
 
   // State field(s) for Documento widget.
   String? documentoValue;
@@ -42,6 +26,9 @@ class Registro1Model extends FlutterFlowModel<Registro1Widget> {
   TextEditingController? textFieldnumdocTextController;
   String? Function(BuildContext, String?)?
       textFieldnumdocTextControllerValidator;
+  String? _textFieldnumdocTextControllerValidator(
+          BuildContext context, String? val) =>
+      validarNumeroDocumentoUsuario(documentoValue, val);
   // State field(s) for Pais widget.
   String? paisValue;
   FormFieldController<String>? paisValueController;
@@ -50,13 +37,8 @@ class Registro1Model extends FlutterFlowModel<Registro1Widget> {
   TextEditingController? textFieldtelTextController;
   String? Function(BuildContext, String?)? textFieldtelTextControllerValidator;
   String? _textFieldtelTextControllerValidator(
-      BuildContext context, String? val) {
-    if (val == null || val.isEmpty) {
-      return 'Ingresa tu número de teléfono.';
-    }
-
-    return null;
-  }
+          BuildContext context, String? val) =>
+      validarTelefonoUsuario(val);
 
   // State field(s) for TextFieldcorr widget.
   FocusNode? textFieldcorrFocusNode;
@@ -86,7 +68,8 @@ class Registro1Model extends FlutterFlowModel<Registro1Widget> {
   @override
   void initState(BuildContext context) {
     textFieldnomTextControllerValidator = _textFieldnomTextControllerValidator;
-    textFieldapTextControllerValidator = _textFieldapTextControllerValidator;
+    textFieldnumdocTextControllerValidator =
+        _textFieldnumdocTextControllerValidator;
     textFieldtelTextControllerValidator = _textFieldtelTextControllerValidator;
     textFieldcorrTextControllerValidator =
         _textFieldcorrTextControllerValidator;
@@ -96,9 +79,6 @@ class Registro1Model extends FlutterFlowModel<Registro1Widget> {
   void dispose() {
     textFieldnomFocusNode?.dispose();
     textFieldnomTextController?.dispose();
-
-    textFieldapFocusNode?.dispose();
-    textFieldapTextController?.dispose();
 
     textFieldnumdocFocusNode?.dispose();
     textFieldnumdocTextController?.dispose();

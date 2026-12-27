@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/components/encabezado_principal_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +8,7 @@ import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/hulp_colors.dart';
 import '/flutter_flow/tipo_documento.dart';
+import '/registro/validaciones_usuario.dart';
 import '/registro/login/login_widget.dart';
 import '/registro/pages/home_page/home_page_widget.dart';
 
@@ -48,8 +50,7 @@ const _tiposDocumento = <String>[
 ];
 
 class _CompletarDatosPageState extends State<CompletarDatosPage> {
-  final _nombres = TextEditingController();
-  final _apellidos = TextEditingController();
+  final _nombreCompleto = TextEditingController();
   final _documento = TextEditingController();
   final _telefono = TextEditingController();
   final _direccion = TextEditingController();
@@ -67,8 +68,7 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
 
   @override
   void dispose() {
-    _nombres.dispose();
-    _apellidos.dispose();
+    _nombreCompleto.dispose();
     _documento.dispose();
     _telefono.dispose();
     _direccion.dispose();
@@ -84,8 +84,7 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
       );
       final ficha = filas.firstOrNull;
       if (ficha != null) {
-        _nombres.text = ficha.nombres ?? '';
-        _apellidos.text = ficha.apellidos ?? '';
+        _nombreCompleto.text = ficha.nombreVisible;
         _documento.text = ficha.numeroDocumento ?? '';
         _telefono.text = ficha.telefono ?? '';
         _direccion.text = ficha.direccion ?? '';
@@ -95,37 +94,20 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
         }
       }
 
-      // Google y Apple mandan el nombre completo en un solo campo.
-      //
-      // No sirve `currentUserDisplayName`: nadie lo rellena en el arranque de
-      // Supabase, asi que siempre llega vacio. El dato bueno esta en los
-      // metadatos que deja el proveedor al entrar, y Apple **solo los manda la
-      // primera vez**. Sin leerlos de aqui, la pantalla volvia a pedir el
-      // nombre que Apple acababa de dar (guideline 4 de la App Store).
-      if (_nombres.text.isEmpty) {
-        final meta = SupaFlow.client.auth.currentUser?.userMetadata ?? {};
-        String dato(String clave) => (meta[clave] ?? '').toString().trim();
-        final nombrePila = dato('given_name');
-        final apellido = dato('family_name');
-        if (nombrePila.isNotEmpty || apellido.isNotEmpty) {
-          _nombres.text = nombrePila;
-          if (_apellidos.text.isEmpty) _apellidos.text = apellido;
-        }
-      }
-      if (_nombres.text.isEmpty) {
+      if (_nombreCompleto.text.isEmpty) {
         final meta = SupaFlow.client.auth.currentUser?.userMetadata ?? {};
         final completo = [
-          (meta['full_name'] ?? '').toString(),
-          (meta['name'] ?? '').toString(),
-          currentUserDisplayName,
-        ].firstWhere((v) => v.trim().isNotEmpty, orElse: () => '').trim();
-        if (completo.isNotEmpty) {
-          final partes = completo.split(RegExp(r'\s+'));
-          _nombres.text = partes.first;
-          if (partes.length > 1 && _apellidos.text.isEmpty) {
-            _apellidos.text = partes.sublist(1).join(' ');
-          }
-        }
+          meta['full_name'],
+          meta['name'],
+          currentUserDisplayName
+        ]
+            .whereType<String>()
+            .firstWhere((v) => v.trim().isNotEmpty, orElse: () => '');
+        _nombreCompleto.text = nombreCompletoDePerfil(
+          completo,
+          meta['given_name']?.toString(),
+          meta['family_name']?.toString(),
+        );
       }
     } catch (e) {
       debugPrint('No se pudo precargar la ficha: $e');
@@ -135,26 +117,17 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
 
   bool _validar() {
     final errores = <String, String>{};
-    if (_nombres.text.trim().isEmpty) errores['nombres'] = 'Falta tu nombre';
-    if (_apellidos.text.trim().isEmpty) {
-      errores['apellidos'] = 'Faltan tus apellidos';
-    }
+    final errorNombre = validarNombreCompleto(_nombreCompleto.text);
+    if (errorNombre != null) errores['nombre_completo'] = errorNombre;
     // El documento es opcional: no hace falta para pedir un servicio, y Apple
     // rechaza pedir datos personales que la funcion principal no necesita
     // (guideline 5.1.1). Si se escribe, se comprueba que tenga sentido.
-    final doc = _documento.text.trim().replaceAll(RegExp(r'\s'), '');
-    if (doc.isNotEmpty && doc.length < 5) {
-      errores['documento'] = 'Ese documento es demasiado corto';
-    }
+    final errorDocumento =
+        validarNumeroDocumentoUsuario(_tipoDocumento, _documento.text);
+    if (errorDocumento != null) errores['documento'] = errorDocumento;
 
-    // El 96% de los teléfonos de la base tiene 10 dígitos, que es el móvil
-    // colombiano. Se aceptan desde 7 para no rechazar los fijos que ya hay.
-    final tel = _telefono.text.trim().replaceAll(RegExp(r'\D'), '');
-    if (tel.isEmpty) {
-      errores['telefono'] = 'Falta tu teléfono';
-    } else if (tel.length < 7 || tel.length > 10) {
-      errores['telefono'] = 'Escribe un teléfono de 10 dígitos';
-    }
+    final errorTelefono = validarTelefonoUsuario(_telefono.text);
+    if (errorTelefono != null) errores['telefono'] = errorTelefono;
 
     setState(() {
       _errores
@@ -169,8 +142,7 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
     setState(() => _guardando = true);
 
     final datos = {
-      'nombres': _nombres.text.trim(),
-      'apellidos': _apellidos.text.trim(),
+      'nombre_completo': normalizarNombreCompleto(_nombreCompleto.text),
       'tipo_documento': _tipoDocumento,
       'numero_documento':
           _documento.text.trim().isEmpty ? null : _documento.text.trim(),
@@ -255,9 +227,8 @@ class _CompletarDatosPageState extends State<CompletarDatosPage> {
                             ),
                           ),
                           const SizedBox(height: 24),
-                          _campo('Nombres', _nombres, 'nombres',
-                              capitalizar: true),
-                          _campo('Apellidos', _apellidos, 'apellidos',
+                            _campo('Nombre completo *', _nombreCompleto,
+                                'nombre_completo',
                               capitalizar: true),
                           _desplegableTipoDocumento(),
                           _campo('Número de documento (opcional)', _documento,
@@ -488,9 +459,7 @@ Future<bool> faltanDatosDelUsuario() async {
     // El documento no entra en la cuenta: es opcional desde que Apple lo
     // observo (guideline 5.1.1). Si siguiera aqui, a quien no lo diera se le
     // volveria a mandar a esta pantalla en cada arranque.
-    return vacio(ficha.nombres) ||
-        vacio(ficha.apellidos) ||
-        vacio(ficha.telefono);
+    return vacio(ficha.nombreVisible) || vacio(ficha.telefono);
   } catch (e) {
     // Ante un fallo de red no se bloquea la entrada: es preferible dejar
     // pasar y volver a preguntar en el siguiente inicio de sesión.

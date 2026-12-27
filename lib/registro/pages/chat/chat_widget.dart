@@ -79,7 +79,8 @@ class _ChatWidgetState extends State<ChatWidget> {
         key: scaffoldKey,
         backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
         appBar: EncabezadoPrincipalWidget.subpantalla(
-          titulo: valueOrDefault<String>(widget.servicio?.proveedorNombres, '-'),
+          titulo: valueOrDefault<String>(
+              widget.servicio?.proveedorNombreCompleto, '-'),
           alVolver: () => context.goNamed(HistorialWidget.routeName),
         ),
         body: SafeArea(
@@ -648,7 +649,8 @@ class _ChatWidgetState extends State<ChatWidget> {
                                 16.0, 0.0, 16.0, 8.0),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context).customColor1,
+                                color:
+                                    FlutterFlowTheme.of(context).customColor1,
                                 borderRadius: BorderRadius.circular(24.0),
                                 border: Border.all(
                                   color: Color(0xFF9F9F9F),
@@ -864,7 +866,7 @@ class _ChatWidgetState extends State<ChatWidget> {
                                           highlightColor: Colors.transparent,
                                           onTap: () async {
                                             if (_model.textController.text !=
-                                                    '') {
+                                                '') {
                                               _model.ultimoMensaje =
                                                   _model.textController.text;
                                               safeSetState(() {});

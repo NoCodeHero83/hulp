@@ -41,7 +41,7 @@ void main() {
   test('conserva el estado que corresponde a cada ambiente', () {
     expect(estadoVisibleDeSolicitud('aceptadas', sprint3: true), 'Aceptado');
     expect(estadoVisibleDeSolicitud('aceptadas', sprint3: false), 'Activo');
-    expect(estadoVisibleDeSolicitud('en camino', sprint3: true), 'Activo');
+    expect(estadoVisibleDeSolicitud('en camino', sprint3: true), 'En camino');
     expect(estadoVisibleDeSolicitud('en camino', sprint3: false), 'En curso');
   });
 

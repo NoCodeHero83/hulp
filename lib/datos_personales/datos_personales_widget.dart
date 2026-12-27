@@ -1,3 +1,4 @@
+import '/flutter_flow/nombre_completo.dart';
 import '/components/encabezado_principal_widget.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
@@ -45,8 +46,6 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
     _model = createModel(context, () => DatosPersonalesModel());
 
     _model.textFieldNomFocusNode ??= FocusNode();
-
-    _model.textFieldApeFocusNode ??= FocusNode();
 
     _model.textFieldNumDocFocusNode ??= FocusNode();
 
@@ -404,29 +403,16 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                             ),
                           ),
                           const SizedBox(height: 28),
-                          _fila(
-                            _campoTexto(
-                              'Nombres *',
-                              controller: _model.textFieldNomTextController ??=
-                                  TextEditingController(
-                                text: datosPersonalesUsuariosRow?.nombres,
-                              ),
-                              focusNode: _model.textFieldNomFocusNode,
-                              validator: _model
-                                  .textFieldNomTextControllerValidator
-                                  .asValidator(context),
+                          _campoTexto(
+                            'Nombre completo *',
+                            controller: _model.textFieldNomTextController ??=
+                                TextEditingController(
+                              text: datosPersonalesUsuariosRow?.nombreVisible,
                             ),
-                            _campoTexto(
-                              'Apellidos *',
-                              controller: _model.textFieldApeTextController ??=
-                                  TextEditingController(
-                                text: datosPersonalesUsuariosRow?.apellidos,
-                              ),
-                              focusNode: _model.textFieldApeFocusNode,
-                              validator: _model
-                                  .textFieldApeTextControllerValidator
-                                  .asValidator(context),
-                            ),
+                            focusNode: _model.textFieldNomFocusNode,
+                            validator: _model
+                                .textFieldNomTextControllerValidator
+                                .asValidator(context),
                           ),
                           const SizedBox(height: 18),
                           _fila(
@@ -435,7 +421,9 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                               controller: _model.dropDownDocValueController ??=
                                   FormFieldController<String>(
                                 _model.dropDownDocValue ??=
-                                    normalizarTipoDocumento(datosPersonalesUsuariosRow?.tipoDocumento),
+                                    normalizarTipoDocumento(
+                                        datosPersonalesUsuariosRow
+                                            ?.tipoDocumento),
                               ),
                               options: const [
                                 'Cédula de ciudadanía',
@@ -565,11 +553,11 @@ class _DatosPersonalesWidgetState extends State<DatosPersonalesWidget> {
                                 }
                                 await UsuariosTable().update(
                                   data: {
-                                    'nombres':
-                                        _model.textFieldNomTextController.text,
-                                    'apellidos':
-                                        _model.textFieldApeTextController.text,
-                                    'tipo_documento': normalizarTipoDocumento(_model.dropDownDocValue),
+                                    'nombre_completo': normalizarNombreCompleto(
+                                        _model
+                                            .textFieldNomTextController!.text),
+                                    'tipo_documento': normalizarTipoDocumento(
+                                        _model.dropDownDocValue),
                                     'numero_documento': _model
                                         .textFieldNumDocTextController.text,
                                     'codigo_pais': _model.dropDownValue,

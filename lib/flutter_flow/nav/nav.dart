@@ -143,14 +143,7 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           name: Registro3Widget.routeName,
           path: Registro3Widget.routePath,
           builder: (context, params) => Registro3Widget(
-            nombre: params.getParam(
-              'nombre',
-              ParamType.String,
-            ),
-            apellidos: params.getParam(
-              'apellidos',
-              ParamType.String,
-            ),
+            nombreCompleto: params.getParam('nombreCompleto', ParamType.String),
             tipodocumento: params.getParam(
               'tipodocumento',
               ParamType.String,
@@ -219,14 +212,7 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           name: Registro2Widget.routeName,
           path: Registro2Widget.routePath,
           builder: (context, params) => Registro2Widget(
-            nombre: params.getParam(
-              'nombre',
-              ParamType.String,
-            ),
-            apellido: params.getParam(
-              'apellido',
-              ParamType.String,
-            ),
+            nombreCompleto: params.getParam('nombreCompleto', ParamType.String),
             tipodocumento: params.getParam(
               'tipodocumento',
               ParamType.String,

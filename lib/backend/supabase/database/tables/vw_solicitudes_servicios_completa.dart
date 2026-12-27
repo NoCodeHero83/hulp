@@ -60,6 +60,9 @@ class VwSolicitudesServiciosCompletaRow extends SupabaseDataRow {
   set precioCalculado(double? value) =>
       setField<double>('precio_calculado', value);
 
+  String? get estadoCliente =>
+      getField<String>('estado_cliente') ?? estadoSolicitud;
+
   String? get estadoSolicitud => getField<String>('estado_solicitud');
   set estadoSolicitud(String? value) =>
       setField<String>('estado_solicitud', value);

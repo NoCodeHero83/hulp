@@ -245,6 +245,14 @@ class _TarjetaSolicitudState extends State<_TarjetaSolicitud> {
               ),
             ),
           ),
+          if (widget.estado == 'Aceptado')
+            const Padding(
+              padding: EdgeInsets.fromLTRB(13, 0, 13, 11),
+              child: Text(
+                'Un proveedor aceptó tu solicitud. Aún falta que confirmes el servicio por WhatsApp.',
+                style: TextStyle(color: Color(0xFF6C4B12), fontSize: 13),
+              ),
+            ),
           if (widget.abierta) _detalles(),
         ],
       ),
@@ -536,11 +544,11 @@ class _PastillaEstado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fondo, texto) = switch (estado) {
-      'Aceptado' || 'Finalizado' => (
-          const Color(0xFFD8F6D8),
-          const Color(0xFF08752B)
-        ),
-      'Pendiente' => (const Color(0xFFFFEDB7), const Color(0xFF7C5700)),
+      'Finalizado' => (const Color(0xFF2D664F), Colors.white),
+      'Pendiente' => (const Color(0xFFE9EBEC), const Color(0xFF404B46)),
+      'Confirmado' => (const Color(0xFFD9EEE2), const Color(0xFF214E3D)),
+      'Aceptado' => (const Color(0xFFDAE7F6), const Color(0xFF234875)),
+      'En camino' => (const Color(0xFFE9E0F6), const Color(0xFF4C3276)),
       'Activo' => (const Color(0xFFD9E9FB), const Color(0xFF15579C)),
       'En curso' => (const Color(0xFFFFE9D1), const Color(0xFF844411)),
       'Cancelado' || 'Reagendada' || 'Reagendado' => (
@@ -682,7 +690,7 @@ class _HistorialWidgetState extends State<HistorialWidget> {
 
   String _estado(VwSolicitudesServiciosCompletaRow solicitud) =>
       estadoVisibleDeSolicitud(
-        solicitud.estadoSolicitud,
+        solicitud.estadoCliente,
         sprint3: usaEstadosSprint3Cliente,
       );
 
@@ -692,8 +700,9 @@ class _HistorialWidgetState extends State<HistorialWidget> {
     final estados = _enProceso
         ? [
             'Pendiente',
+            if (usaEstadosSprint3Cliente) 'Confirmado',
             if (usaEstadosSprint3Cliente) 'Aceptado',
-            'Activo',
+            if (usaEstadosSprint3Cliente) 'En camino' else 'Activo',
             'En curso',
           ]
         : [

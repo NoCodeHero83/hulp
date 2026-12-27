@@ -45,23 +45,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pago directo muestra confirmación con ticket y WhatsApp',
+  testWidgets(
+      'reserva registrada muestra su ticket y permite confirmar por WhatsApp',
       (tester) async {
     BookingArgsStore.set(BookingSuccessArgsData(
       solicitudId: '#1490',
       serviceName: 'Limpieza 6 horas',
-      serviceDesc: '',
-      servicePrice: r'$119.900',
-      serviceImage: '',
       fecha: DateTime(2026, 10, 15),
       hora: '08:00',
-      ciudad: 'Bogotá',
-      direccion: 'Calle 1',
-      pagoDirecto: true,
     ));
     await tester.pumpWidget(const MaterialApp(home: BookingSuccessPage()));
     await tester.pumpAndSettle();
     expect(find.text('Tu solicitud quedó registrada'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsNothing);
     expect(find.text('Solicitud #1490'), findsOneWidget);
     expect(find.text('Confirmar por WhatsApp'), findsOneWidget);
     expect(find.textContaining('311 7640067'), findsOneWidget);

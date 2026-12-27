@@ -356,7 +356,7 @@ void main() {
     expect(find.text('Dirección (Opcional)'), findsNothing);
     expect(find.text('Dirección antigua'), findsNothing);
     final nombre = find.byWidgetPredicate(
-        (w) => w is TextFormField && w.controller?.text == 'Michael');
+        (w) => w is TextFormField && w.controller?.text == 'Michael Jackson');
     await tester.ensureVisible(nombre);
     await tester.enterText(nombre, 'Michael editado');
     final acceso = find.byType(MisDireccionesAcceso);

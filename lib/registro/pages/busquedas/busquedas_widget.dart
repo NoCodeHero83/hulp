@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -34,7 +32,6 @@ class _BusquedasWidgetState extends State<BusquedasWidget> {
   late final BusquedasModel _model;
   late Future<List<ServiciosRow>> _resultados;
   String _termino = '';
-  Timer? _esperaBusqueda;
 
   @override
   void initState() {
@@ -45,7 +42,6 @@ class _BusquedasWidgetState extends State<BusquedasWidget> {
 
   @override
   void dispose() {
-    _esperaBusqueda?.cancel();
     _model.dispose();
     super.dispose();
   }
@@ -57,16 +53,7 @@ class _BusquedasWidgetState extends State<BusquedasWidget> {
         limit: 50,
       );
 
-  void _programarBusqueda(String texto) {
-    _esperaBusqueda?.cancel();
-    _esperaBusqueda = Timer(
-      const Duration(milliseconds: 300),
-      () => _buscar(texto),
-    );
-  }
-
   void _buscar(String texto) {
-    _esperaBusqueda?.cancel();
     final termino = texto.trim();
     if (termino == _termino) return;
     setState(() {
@@ -136,7 +123,7 @@ class _BusquedasWidgetState extends State<BusquedasWidget> {
                 child: BuscadorServicioWidget(
                   controller: _model.textController,
                   autofocus: true,
-                  onChanged: _programarBusqueda,
+                  onChanged: _buscar,
                   onSubmitted: _buscar,
                 ),
               ),
