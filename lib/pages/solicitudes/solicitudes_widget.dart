@@ -47,7 +47,8 @@ class SolicitudesWidget extends StatefulWidget {
 enum _PestanaSolicitudesProveedor { entrantes, aceptadas, historial }
 
 const _ofertasValidadasEnServidor =
-    FFDevEnvironmentValues.currentEnvironment == 'Test';
+    FFDevEnvironmentValues.currentEnvironment == 'Test' ||
+        FFDevEnvironmentValues.currentEnvironment == 'Production';
 
 IconData _iconoServicioSolicitud(String? nombre) {
   final servicio = nombre?.toLowerCase() ?? '';
